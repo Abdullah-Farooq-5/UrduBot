@@ -1,0 +1,24 @@
+# Course data, downloaded assets and training artifacts
+data/
+.cache/
+checkpoints/
+runs/
+wandb/
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.jsonl
+*.parquet
+*.zip
+
+# Local credentials and tooling
+.env*
+*.key
+*.pem
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.idea/

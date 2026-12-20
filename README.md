@@ -2,7 +2,7 @@
 
 **A bilingual Urdu–English assistant based on [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B).** This CS 417 project is in progress.
 
-We are adapting Qwen2.5-0.5B to Urdu while measuring whether it retains English. We compared 70/30 and 80/20 Urdu–English training mixtures at an equal token budget. We also ran both instruction-tuning paths and are testing an adjustment to response stopping.
+We are adapting Qwen2.5-0.5B to Urdu while measuring whether it retains English. We compared 70/30 and 80/20 Urdu–English training mixtures at an equal token budget. We measured the effect of pretraining on instruction following and designed a larger translation experiment.
 
 ## 1. Prepare the Urdu corpus
 
@@ -135,7 +135,7 @@ Use a fresh private Colab T4 session with [02_sft.ipynb](02_sft.ipynb). Select *
 - [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) grades each anonymous answer individually against the prompt and reference on a 0–4 scale. Six known examples check judge behavior and stay outside the scores. Review the checks in `judge.json` before interpreting the comparison. A single same-family judge can share biases with the models under test.
 - The 60 prompts cover QA, summarization and translation with ten matched Urdu–English pairs per task. Report prompt-level wins, ties and losses and a paired bootstrap interval for the mean score difference. Resample the ten pairs within each task. This interval describes variability across examples only.
 
-The prompt bank was reviewed during the pilot. The revised comparison is exploratory. Several training and decoding settings changed together, so a difference from the pilot cannot identify the effect of any single change. **Revised results are pending.**
+The prompt bank was reviewed during the pilot. The revised comparison is exploratory. Several training and decoding settings changed together, so a difference from the pilot cannot identify the effect of any single change.
 
 ### Save results and recover from a disconnection
 
@@ -143,7 +143,74 @@ Keep the downloaded `urdubot-v2-results.zip` in `runs/sft/`. It includes adapter
 
 Section 5 also writes `urdubot-v2-models.zip` before judge loading. Save it from the runtime’s Files panel if judging fails. To restore from that ZIP in a new session, run the install and imports cells, then sections 6–7. Without persistent storage, resetting the runtime deletes files that have not been downloaded.
 
-## 5. Local Streamlit demo
+### V2 results
+
+Both T4 runs finished 768 updates. On the 60 development prompts the 4B judge gave the following scores. Higher is better. The last column counts responses reaching the generation limit.
+
+| Model | Overall / 4 | Urdu / 4 | English / 4 | Translation / 4 | At limit |
+|---|---:|---:|---:|---:|---:|
+| Base | 0.767 | 0.867 | 0.667 | 0.35 | 50 |
+| Official Instruct | 1.450 | 0.867 | 2.033 | 0.45 | 20 |
+| Direct SFT | 1.350 | 0.833 | 1.867 | 0.20 | 3 |
+| CPT + SFT | 1.367 | 0.867 | 1.867 | 0.10 | 2 |
+
+CPT + SFT won 5 comparisons, tied 51 and lost 4 against direct SFT. The mean difference was +0.017 with a 95% paired interval of −0.133 to +0.183. This provides no clear evidence of an instruction-following advantage. Only five of six judge controls passed. The judge gave partial credit to an unrelated Urdu summary. The training changes reduced failures to stop, but 18 of 20 CPT + SFT translations scored zero. Inspect actual text alongside scores.
+
+## 5. V3 · Scaling the bilingual experiment
+
+[Training notebook](03_v3.ipynb) · [Data builder](scripts/prepare_v3.py) · [Fresh prompt bank](prompts_v3.json)
+
+**Status** — Inputs and pipeline prepared. Full-scale GPU results pending. No V3 gain is assumed.
+
+### Run the prepared bundle
+
+1. Open the local `03_v3.ipynb` in a fresh Colab GPU session. An A100 with 40 GB or more is recommended. Select **Run all**. This notebook does not require a prior CPT notebook run in the same session.
+2. The default uses a private `MyDrive/UrduBot-v3` folder for the input, recovery files and results. Approve the Drive mount only in a trusted session or set `USE_DRIVE=False` to use temporary storage. Allow several GB of free space. Upload `data/v3/urdubot-v3.zip` once. Kaggle supports a private input with the same name and Internet enabled. Save Kaggle outputs privately before ending a session.
+3. Resume from persisted checkpoints by rerunning with the same GPU type, libraries and bundle. Each checkpoint includes optimizer state. A changed configuration creates a different run directory. For a new input ZIP, choose a new `ROOT` folder so the cached input is not reused.
+4. Save `urdubot-v3-results.zip` under `runs/sft/`. The earlier stages also write a models archive after training and a generations archive before judging. To resume training, retain the whole run directory. Never publish these ZIPs wholesale.
+
+### Training design
+
+- Retain the semester base, Qwen2.5-0.5B. Use the 70/30 mixture selected in the first study. Each of 1,000 CPT updates processes fourteen Urdu and six English blocks of 512 tokens each. The 10,240,000 tokens are split into 7,168,000 from Assignment 1 and 3,072,000 from [WikiText-103 raw](https://huggingface.co/datasets/Salesforce/wikitext). Filter text by script, repeated phrases, word variety and markup. Use 65,536 validation tokens per language. These validation samples differ from the first experiment, so compare PPL within a run.
+- Use rank 32, alpha 64 LoRA on the four attention and three feed-forward projections, with 17,596,416 trainable parameters. Peak rates are 0.00008 for CPT and 0.0001 for SFT. Both SFT paths use two epochs, 32 examples per update except the final batch, the same order and 2,722 updates per path. The assistant EOS has double weight. The final update is fixed in advance.
+- V3 combines new data, more compute and a different adapter design. The controlled contrast is V3 CPT + SFT versus V3 direct SFT. Comparing V3 to V2 measures the combined changes. It cannot isolate the effect of adding parallel data.
+
+### Data and provenance
+
+The frozen bundle has **43,535 training and 1,380 validation examples**. Training includes 23,050 Urdu targets and 20,485 English targets. Each of 15,790 distinct matched sentence pairs supplies both translation directions. Pair membership is decided before expanding directions. An additional 475 pairs are reserved for validation. Both languages are checked for matching digit sequences, script and length. These rules miss some errors such as mistranslated words, spelled-out numbers and negation.
+
+| Training source | Examples | Use and limitations |
+|---|---:|---|
+| [Urdu Instruct](https://huggingface.co/datasets/large-traversaal/urdu-instruct) | 20,006 | Synthetic QA, writing, reasoning and quoted translation pairs. Generated answers can contain factual errors. |
+| [Amazon MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) | 6,972 | Match en-US to ur-PK by ID, require matching intent, strong ratings and no localized slots. These are voice-assistant requests. |
+| [PIB Parallel](https://huggingface.co/datasets/micahchoo/pib-parallel) | 8,642 | Indian Press Information Bureau releases from the micahchoo alignment release. Enforce a 0.90 similarity threshold, check digits and exclude known machine copies. Unchecked rows can still include machine translations. This formal register differs from everyday Pakistani Urdu. |
+| [Dolly 15K](https://huggingface.co/datasets/databricks/databricks-dolly-15k) | 3,477 | English instruction retention. |
+| [Aya](https://huggingface.co/datasets/CohereLabs/aya_dataset) | 192 | Filtered original Urdu annotations. |
+| Project-generated bilingual patterns | 4,246 | 1,796 translations plus 2,450 fact-based QA and summaries. Programmatic examples cover prices, places and schedules. They are not human annotations. |
+
+V3 excludes XL-Sum from the new training data. The earlier V2 adapter is bundled for evaluation only. V3 Urdu summary supervision is template-based and narrow. Add independently written summaries and natural conversations before making broad claims. Check each dataset's terms before releasing derived material. The [PIB source terms](https://www.pib.gov.in/content/3604_2_CopyrightPolicy.aspx) and the alignment annotations have separate conditions. Code, prompts and aggregate results can be reviewed without distributing the underlying training text.
+
+### Review or rebuild privately
+
+The project does not redistribute the bundle. Use the data environment from section 4, the cleaned local Assignment 1 corpus and the V2 archive in `runs/sft/`. Run the following only to build a new bundle from scratch. Pinned file hashes reject changed downloads.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/prepare_v3.py --out data/v3-rebuild
+```
+
+The private `data/v3/review.csv` contains 50 training pairs from each of four sources. Keep the ID. Enter `accept`, `edit` (correct either field) or `reject` in the action column. Blank actions retain the automatic selection. For a new pair, append a row with blank ID, source `original`, both language fields and action `add`. Use text you wrote or have permission to use. Do not include personal data, holdout sentences or test questions. Ask two bilingual readers to check meaning, naturalness, gender, names, quantities, dates and negation independently. Resolve disagreements before merging corrections. Keep separate reviewer notes and version the approved sheet privately.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/prepare_v3.py --review data/v3/review.csv --out data/v3-reviewed
+```
+
+### Evaluation plan
+
+All five models receive the same ChatML prompts, greedy decoding, 1.08 repetition penalty and 160-token cap. The baselines are untouched Qwen Base, official Instruct and V2 CPT + SFT. The two new arms share the same SFT budget. The 60 fresh prompts cover QA, translation and summarization. The judge sees each answer anonymously. Inspect the controls and confidence intervals before comparing small differences.
+
+For translation, separately evaluate [Microsoft NTREX-128](https://github.com/MicrosoftTranslator/NTREX) (Federmann, Kocmi and Xin, 2022, CC BY-SA 4.0) using a frozen sample of 100 distinct news documents, one sentence each, in both directions. English is the original source. Urdu-to-English reverses the references. Report [SacreBLEU chrF++](https://github.com/mjpost/sacrebleu) separately for each direction alongside a blind human assessment of meaning and readability. This sample is not the complete benchmark. The code blocks exact normalized matches to held-out sentence pairs. Near duplicates and prior exposure during base pretraining remain possible.
+
+## 6. Local Streamlit demo
 
 Use a separate Python 3.13 environment for inference because the data preparation environment pins a different tokenizer version. Run these commands from the project root in PowerShell.
 
@@ -153,4 +220,4 @@ python -m venv runs\demo-env
 .\runs\demo-env\Scripts\python.exe -m streamlit run app.py --server.address localhost
 ```
 
-The app loads the chosen adapter directly from the private results archive. It prefers the revised results, then the recovery archive, then `runs/sft/pilot.zip` with a visible warning. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.
+The app loads the chosen adapter directly from the private results archive. It prefers V3 results or generations, then V2 results or recovery, then `runs/sft/pilot.zip` with a visible warning. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.

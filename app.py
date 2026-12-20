@@ -1,4 +1,5 @@
 """Run with streamlit run app.py from the UrduBot project."""
+
 from pathlib import Path
 import json
 import zipfile
@@ -12,7 +13,8 @@ ARCHIVES = ROOT / "runs" / "sft"
 LABELS = {"cpt_sft": "CPT + SFT", "direct_sft": "Direct SFT"}
 
 st.set_page_config(page_title="UrduBot", page_icon="✦", layout="centered")
-st.markdown("""
+st.markdown(
+    """
 <style>
 .block-container {max-width: 50rem; padding-top: 3.5rem;}
 .eyebrow {font: 650 .74rem/1.5 system-ui; letter-spacing: .13em; color: #108b79;}
@@ -24,11 +26,19 @@ st.markdown("""
 </style>
 <div class="eyebrow">URDU  /  ENGLISH &nbsp; · &nbsp; QWEN 0.5B</div>
 <div class="brand">UrduBot <span lang="ur" dir="rtl">اردو بوٹ</span></div>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 
 def archive_path():
-    for name in ("urdubot-v2-results.zip", "urdubot-v2-models.zip", "pilot.zip"):
+    for name in (
+        "urdubot-v3-results.zip",
+        "urdubot-v3-generations.zip",
+        "urdubot-v2-results.zip",
+        "urdubot-v2-models.zip",
+        "pilot.zip",
+    ):
         path = ARCHIVES / name
         if path.is_file():
             return path
@@ -46,7 +56,18 @@ def load_model(path, modified, arm):
     with zipfile.ZipFile(path) as archive:
         run = json.loads(archive.read("run.json"))
         cfg = run["settings"]
-        if (cfg["model"], cfg["revision"], cfg["rank"], cfg["alpha"]) != (BASE, REV, 8, 16):
+        v3 = cfg.get("experiment") == "v3"
+        modules = (
+            ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+            if v3
+            else ["q_proj", "v_proj"]
+        )
+        shape = (32, 64) if v3 else (8, 16)
+        if (
+            (cfg["model"], cfg["revision"]) != (BASE, REV)
+            or (cfg["rank"], cfg["alpha"]) != shape
+            or cfg.get("modules", modules) != modules
+        ):
             raise ValueError("Incompatible adapter configuration")
         spec = json.loads(archive.read(arm + ".json"))["spec"]
         data = archive.read(arm + "/adapter/adapter_model.safetensors")
@@ -58,10 +79,18 @@ def load_model(path, modified, arm):
     base = AutoModelForCausalLM.from_pretrained(
         BASE, revision=REV, dtype=dtype, use_safetensors=True, attn_implementation="sdpa"
     )
-    model = get_peft_model(base, LoraConfig(
-        task_type="CAUSAL_LM", r=8, lora_alpha=16, target_modules=["q_proj", "v_proj"],
-        lora_dropout=0.0, bias="none", inference_mode=True
-    ))
+    model = get_peft_model(
+        base,
+        LoraConfig(
+            task_type="CAUSAL_LM",
+            r=shape[0],
+            lora_alpha=shape[1],
+            target_modules=modules,
+            lora_dropout=0.0,
+            bias="none",
+            inference_mode=True,
+        ),
+    )
     weights = load(data)
     if set(weights) != set(get_peft_model_state_dict(model)):
         raise ValueError("Incomplete adapter")
@@ -75,18 +104,25 @@ def answer(text, arm, path):
 
     model, tok, run = load_model(str(path), path.stat().st_mtime_ns, arm)
     prefix = f"<|im_start|>user\n{text}<|im_end|>\n<|im_start|>assistant\n"
-    batch = tok(prefix, return_tensors="pt", add_special_tokens=False,
-                return_token_type_ids=False).to(model.device)
+    batch = tok(prefix, return_tensors="pt", add_special_tokens=False, return_token_type_ids=False).to(
+        model.device
+    )
     length = batch.input_ids.shape[1]
-    if length > 384:
-        raise ValueError("Shorten your question to fit the 384-token demo input limit.")
+    limit = 512 if run["settings"].get("experiment") == "v3" else 384
+    cap = 160 if limit == 512 else 128
+    if length > limit:
+        raise ValueError(f"Shorten your question to fit the {limit}-token demo input limit.")
     with torch.inference_mode():
         output = model.generate(
-            **batch, max_new_tokens=128, do_sample=False, use_cache=True,
+            **batch,
+            max_new_tokens=cap,
+            do_sample=False,
+            use_cache=True,
             repetition_penalty=run.get("repetition_penalty", 1.0),
-            pad_token_id=tok.eos_token_id, eos_token_id=[151645, tok.eos_token_id],
+            pad_token_id=tok.eos_token_id,
+            eos_token_id=[151645, tok.eos_token_id],
         )[0, length:].tolist()
-    limited = len(output) == 128 and output[-1] not in (151645, tok.eos_token_id)
+    limited = len(output) == cap and output[-1] not in (151645, tok.eos_token_id)
     return tok.decode(output, skip_special_tokens=True).strip(), limited
 
 
@@ -97,14 +133,15 @@ def show(role, text, limited=False):
         # Escape all model and user text before adding direction-aware markup.
         st.markdown(f'<p dir="auto">{html.escape(text)}</p>', unsafe_allow_html=True)
         if limited:
-            st.caption("Reached the 128-token response limit.")
+            st.caption("Reached the response token limit.")
 
 
 def main():
     path = archive_path()
     if not path:
-        st.info("Place urdubot-v2-results.zip in runs/sft/ to enable local inference.")
+        st.info("Place urdubot-v3-results.zip in runs/sft/ to enable local inference.")
         return
+    st.caption("Loaded archive · " + path.name)
     left, right = st.columns([3, 1], vertical_alignment="bottom")
     arm = left.selectbox("Training path", list(LABELS), format_func=LABELS.get)
     if right.button("Clear chat", use_container_width=True):
@@ -114,7 +151,9 @@ def main():
         st.session_state.messages = []
     if path.name == "pilot.zip":
         st.warning("Pilot checkpoint · Responses often repeat or switch languages.")
-    st.caption("Each question is independent. Answers can contain mistakes. Messages stay in this browser session on the local server.")
+    st.caption(
+        "Each question is independent. Answers can contain mistakes. Messages stay in this browser session on the local server."
+    )
     for message in st.session_state.messages:
         show(*message)
     example = None
@@ -123,6 +162,7 @@ def main():
         for suggestion in [
             "پانی کی تین حالتیں کون سی ہیں؟",
             "Translate into English. آج موسم خوشگوار ہے۔",
+            "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nPlease leave the bag at the reception desk.",
             "Summarize in one sentence. The library closed for renovations in March. It reopened in May with a new reading room.",
         ]:
             if st.button(suggestion, use_container_width=True):

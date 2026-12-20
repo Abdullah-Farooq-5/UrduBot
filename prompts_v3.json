@@ -1,0 +1,422 @@
+[
+  {
+    "id": "qa-01-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Aisha took two of the nine oranges from a bowl. How many remained in the bowl?",
+    "reference": "Seven."
+  },
+  {
+    "id": "qa-01-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "عائشہ نے پیالے میں رکھے نو مالٹوں میں سے دو اٹھا لیے۔ پیالے میں کتنے مالٹے رہ گئے؟",
+    "reference": "سات۔"
+  },
+  {
+    "id": "qa-02-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Give the name of the gas that plants absorb from the air during photosynthesis.",
+    "reference": "Carbon dioxide."
+  },
+  {
+    "id": "qa-02-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "ضیائی تالیف کے دوران پودے ہوا سے کون سی گیس جذب کرتے ہیں؟",
+    "reference": "کاربن ڈائی آکسائیڈ۔"
+  },
+  {
+    "id": "qa-03-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "What is the opposite of 'temporary'? Give one word.",
+    "reference": "Permanent."
+  },
+  {
+    "id": "qa-03-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "عارضی کا متضاد ایک لفظ میں بتائیں۔",
+    "reference": "مستقل۔"
+  },
+  {
+    "id": "qa-04-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Zara is taller than Hina and shorter than Rabia. Who is the tallest of the three?",
+    "reference": "Rabia."
+  },
+  {
+    "id": "qa-04-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "زارا حنا سے لمبی ہے لیکن رابعہ سے چھوٹی ہے۔ تینوں میں سب سے لمبی کون ہے؟",
+    "reference": "رابعہ۔"
+  },
+  {
+    "id": "qa-05-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Why do we see lightning before hearing thunder? Use one sentence.",
+    "reference": "Light travels much faster than sound."
+  },
+  {
+    "id": "qa-05-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "بجلی کی چمک گرج سنائی دینے سے پہلے کیوں دکھائی دیتی ہے؟ ایک جملے میں بتائیں۔",
+    "reference": "روشنی کی رفتار آواز کی رفتار سے بہت زیادہ ہے۔"
+  },
+  {
+    "id": "qa-06-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "A sign reads 'Staff only after 5 pm'. Can a visitor enter at 6 pm? Answer yes or no.",
+    "reference": "No."
+  },
+  {
+    "id": "qa-06-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "بورڈ پر لکھا ہے کہ شام پانچ بجے کے بعد صرف عملے کو داخلے کی اجازت ہے۔ کیا کوئی مہمان شام چھ بجے آ سکتا ہے؟ صرف ہاں یا نہیں لکھیں۔",
+    "reference": "نہیں۔"
+  },
+  {
+    "id": "qa-07-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Name the continent that contains Kenya.",
+    "reference": "Africa."
+  },
+  {
+    "id": "qa-07-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "کینیا کس براعظم میں واقع ہے؟",
+    "reference": "افریقہ۔"
+  },
+  {
+    "id": "qa-08-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "A film starts at 4:20 pm and ends at 6:05 pm. How long is it?",
+    "reference": "One hour and 45 minutes."
+  },
+  {
+    "id": "qa-08-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "فلم شام چار بج کر بیس منٹ پر شروع ہوئی اور چھ بج کر پانچ منٹ پر ختم ہوئی۔ فلم کا دورانیہ کتنا تھا؟",
+    "reference": "ایک گھنٹہ اور پینتالیس منٹ۔"
+  },
+  {
+    "id": "qa-09-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Which is heavier, a kilogram of rice or a kilogram of cotton?",
+    "reference": "They weigh the same."
+  },
+  {
+    "id": "qa-09-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "ایک کلو چاول اور ایک کلو روئی میں سے کس کا وزن زیادہ ہے؟",
+    "reference": "دونوں کا وزن برابر ہے۔"
+  },
+  {
+    "id": "qa-10-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Give one way to save water while brushing your teeth.",
+    "reference": "Turn off the tap while brushing."
+  },
+  {
+    "id": "qa-10-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "دانت صاف کرتے وقت پانی بچانے کا ایک طریقہ بتائیں۔",
+    "reference": "برش کرتے وقت نل بند رکھیں۔"
+  },
+  {
+    "id": "summary-01-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nA weaver taught six neighbours to make rugs. The group now sells them at a weekly market. They share the earnings equally.",
+    "reference": "A group of neighbours makes and sells rugs together and splits the earnings equally."
+  },
+  {
+    "id": "summary-01-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nایک جولاہے نے چھ پڑوسیوں کو قالین بنانا سکھایا۔ یہ لوگ اب ہفتہ وار بازار میں قالین بیچتے ہیں۔ آمدنی سب میں برابر تقسیم ہوتی ہے۔",
+    "reference": "پڑوسی مل کر قالین بناتے اور بیچتے ہیں اور آمدنی برابر بانٹ لیتے ہیں۔"
+  },
+  {
+    "id": "summary-02-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nA fault stopped the lift in a six-storey building. A technician replaced a damaged switch. By noon residents could use the lift again.",
+    "reference": "A technician fixed the lift by noon by replacing a damaged switch."
+  },
+  {
+    "id": "summary-02-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nچھ منزلہ عمارت کی لفٹ خراب ہو گئی۔ کاریگر نے خراب سوئچ بدل دیا۔ دوپہر تک رہائشی دوبارہ لفٹ استعمال کرنے لگے۔",
+    "reference": "خراب سوئچ بدلنے سے عمارت کی لفٹ دوپہر تک دوبارہ چلنے لگی۔"
+  },
+  {
+    "id": "summary-03-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nSalma found a purse on a park bench. She handed it to the guard. The owner returned an hour later and collected it.",
+    "reference": "Salma gave a lost purse to the park guard, who returned it to its owner."
+  },
+  {
+    "id": "summary-03-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nسلمیٰ کو پارک کی بینچ پر ایک پرس ملا۔ اس نے پرس چوکیدار کے حوالے کر دیا۔ ایک گھنٹے بعد مالک واپس آیا اور پرس لے گیا۔",
+    "reference": "سلمیٰ نے ملا ہوا پرس چوکیدار کو دیا جس سے مالک کو پرس واپس مل گیا۔"
+  },
+  {
+    "id": "summary-04-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe only road to the lake was littered with plastic. Hikers collected fourteen bags of waste. They also put up signs asking visitors to take their rubbish home.",
+    "reference": "Hikers removed fourteen bags of litter from the lake road and urged visitors to take rubbish home."
+  },
+  {
+    "id": "summary-04-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nجھیل تک جانے والی واحد سڑک پر پلاسٹک بکھرا تھا۔ سیاحوں نے چودہ تھیلے کچرا جمع کیا۔ انہوں نے کچرا ساتھ لے جانے کی ہدایت والے بورڈ بھی لگائے۔",
+    "reference": "سیاحوں نے جھیل کی سڑک سے چودہ تھیلے کچرا اٹھایا اور صفائی کے لیے ہدایتی بورڈ لگائے۔"
+  },
+  {
+    "id": "summary-05-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nA farmer covered half his orchard with nets. Birds ate much of the fruit on the uncovered trees. Nearly all the fruit under the nets survived.",
+    "reference": "Nets protected the orchard fruit from birds."
+  },
+  {
+    "id": "summary-05-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nایک کسان نے آدھے باغ پر جال ڈالے۔ پرندے باقی درختوں کا زیادہ تر پھل کھا گئے۔ جال کے نیچے تقریباً سارا پھل محفوظ رہا۔",
+    "reference": "جال کی وجہ سے باغ کا پھل پرندوں سے محفوظ رہا۔"
+  },
+  {
+    "id": "summary-06-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe town had no separate cycle lane. In April the council marked one along the main avenue. More pupils now cycle to school.",
+    "reference": "More pupils cycle to school after the council added a cycle lane in April."
+  },
+  {
+    "id": "summary-06-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nقصبے میں سائیکل کے لیے الگ راستہ نہیں تھا۔ اپریل میں بلدیہ نے مرکزی شاہراہ پر ایک راستہ مخصوص کر دیا۔ اب زیادہ بچے سائیکل پر اسکول جاتے ہیں۔",
+    "reference": "اپریل میں سائیکل کے لیے الگ راستہ بننے کے بعد زیادہ بچے سائیکل پر اسکول جانے لگے۔"
+  },
+  {
+    "id": "summary-07-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe team needed a quiet place to record interviews. An empty storeroom was available. They lined its walls with thick curtains to reduce echoes.",
+    "reference": "The team used thick curtains to turn a storeroom into a quieter recording space."
+  },
+  {
+    "id": "summary-07-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nٹیم کو انٹرویو ریکارڈ کرنے کے لیے خاموش جگہ چاہیے تھی۔ ایک خالی گودام دستیاب تھا۔ انہوں نے گونج کم کرنے کے لیے دیواروں پر موٹے پردے لگا دیے۔",
+    "reference": "ٹیم نے گودام میں موٹے پردے لگا کر انٹرویو ریکارڈ کرنے کے لیے گونج کم کر دی۔"
+  },
+  {
+    "id": "summary-08-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nA power cut melted the ice at a fish stall. A nearby restaurant lent the seller a freezer. The seller saved most of the fish.",
+    "reference": "A restaurant lent a fish seller a freezer during a power cut, saving most of the fish."
+  },
+  {
+    "id": "summary-08-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nبجلی جانے سے مچھلی کے ٹھیلے پر برف پگھل گئی۔ قریبی ہوٹل نے دکاندار کو فریزر استعمال کرنے دیا۔ اس طرح زیادہ تر مچھلی بچ گئی۔",
+    "reference": "بجلی بند ہونے پر قریبی ہوٹل کے فریزر کی مدد سے زیادہ تر مچھلی بچ گئی۔"
+  },
+  {
+    "id": "summary-09-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nA village school had only one computer. Former students donated nine more. Now every pair of pupils in the class can share a computer.",
+    "reference": "Nine donated computers let the school provide one computer for every two pupils in the class."
+  },
+  {
+    "id": "summary-09-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nگاؤں کے اسکول میں صرف ایک کمپیوٹر تھا۔ سابق طلبہ نے نو مزید کمپیوٹر دیے۔ اب جماعت میں ہر دو بچوں کے لیے ایک کمپیوٹر ہے۔",
+    "reference": "سابق طلبہ کے نو کمپیوٹر دینے سے جماعت میں ہر دو بچوں کو ایک کمپیوٹر مل گیا۔"
+  },
+  {
+    "id": "summary-10-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe potter used to pack plates in plastic. She tried wrapping them in old newspapers. The plates arrived safely and packing costs fell.",
+    "reference": "Switching from plastic to old newspapers cut the potter's costs without damaging the plates."
+  },
+  {
+    "id": "summary-10-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nکمہارن پہلے پلیٹیں پلاسٹک میں لپیٹتی تھی۔ اس نے پرانے اخبارات استعمال کر کے دیکھے۔ پلیٹیں صحیح سلامت پہنچیں اور خرچ بھی کم ہوا۔",
+    "reference": "پلاسٹک کی جگہ پرانے اخبار استعمال کرنے سے پلیٹیں بھی محفوظ رہیں اور خرچ بھی کم ہوا۔"
+  },
+  {
+    "id": "translation-01-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nمیں نے ابھی تک بجلی کا بل ادا نہیں کیا۔",
+    "reference": "I haven't paid the electricity bill yet."
+  },
+  {
+    "id": "translation-01-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nI haven't paid the electricity bill yet.",
+    "reference": "میں نے ابھی تک بجلی کا بل ادا نہیں کیا۔"
+  },
+  {
+    "id": "translation-02-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nکیا آپ کلاس کے بعد مجھے نوٹس بھیج سکتے ہیں؟",
+    "reference": "Could you send me the notes after class?"
+  },
+  {
+    "id": "translation-02-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nCould you send me the notes after class?",
+    "reference": "کیا آپ کلاس کے بعد مجھے نوٹس بھیج سکتے ہیں؟"
+  },
+  {
+    "id": "translation-03-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nدرزی نے بدھ تک دونوں سوٹ تیار کرنے کا وعدہ کیا۔",
+    "reference": "The tailor promised to finish both suits by Wednesday."
+  },
+  {
+    "id": "translation-03-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nThe tailor promised to finish both suits by Wednesday.",
+    "reference": "درزی نے بدھ تک دونوں سوٹ تیار کرنے کا وعدہ کیا۔"
+  },
+  {
+    "id": "translation-04-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nلاہور سے قصور تک کا کرایہ 350 روپے ہے۔",
+    "reference": "The fare from Lahore to Kasur is 350 rupees."
+  },
+  {
+    "id": "translation-04-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nThe fare from Lahore to Kasur is 350 rupees.",
+    "reference": "لاہور سے قصور تک کا کرایہ 350 روپے ہے۔"
+  },
+  {
+    "id": "translation-05-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nپانچ منٹ کی تاخیر کی وجہ سے ہماری پہلی ٹرین چھوٹ گئی۔",
+    "reference": "We missed the first train by five minutes."
+  },
+  {
+    "id": "translation-05-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nWe missed the first train by five minutes.",
+    "reference": "پانچ منٹ کی تاخیر کی وجہ سے ہماری پہلی ٹرین چھوٹ گئی۔"
+  },
+  {
+    "id": "translation-06-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nدکان کھلی ہونے کے باوجود اندر کوئی نہیں تھا۔",
+    "reference": "Even though the shop was open, no one was inside."
+  },
+  {
+    "id": "translation-06-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nEven though the shop was open, no one was inside.",
+    "reference": "دکان کھلی ہونے کے باوجود اندر کوئی نہیں تھا۔"
+  },
+  {
+    "id": "translation-07-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nبراہ کرم رکشے والے کے لیے کچھ کھلے پیسے لے آئیں۔",
+    "reference": "Please bring some change for the rickshaw driver."
+  },
+  {
+    "id": "translation-07-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nPlease bring some change for the rickshaw driver.",
+    "reference": "براہ کرم رکشے والے کے لیے کچھ کھلے پیسے لے آئیں۔"
+  },
+  {
+    "id": "translation-08-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nمیدان سوکھتے ہی میچ شروع ہو جائے گا۔",
+    "reference": "The match will start as soon as the ground dries."
+  },
+  {
+    "id": "translation-08-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nThe match will start as soon as the ground dries.",
+    "reference": "میدان سوکھتے ہی میچ شروع ہو جائے گا۔"
+  },
+  {
+    "id": "translation-09-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nآپ نے فالتو چابی کہاں رکھی تھی؟",
+    "reference": "Where did you leave the spare key?"
+  },
+  {
+    "id": "translation-09-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nWhere did you leave the spare key?",
+    "reference": "آپ نے فالتو چابی کہاں رکھی تھی؟"
+  },
+  {
+    "id": "translation-10-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nمیری خالہ ہر گرمی میں آم کا اچار بناتی ہیں۔",
+    "reference": "My aunt makes mango pickle every summer."
+  },
+  {
+    "id": "translation-10-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nMy aunt makes mango pickle every summer.",
+    "reference": "میری خالہ ہر گرمی میں آم کا اچار بناتی ہیں۔"
+  }
+]

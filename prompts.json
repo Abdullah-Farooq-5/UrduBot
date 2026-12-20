@@ -1,0 +1,422 @@
+[
+  {
+    "id": "qa-01-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "A shop has 18 blue pens and sells seven. How many blue pens are left?",
+    "reference": "11 pens."
+  },
+  {
+    "id": "qa-01-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "ایک دکان میں 18 نیلے قلم تھے۔ سات بک گئے۔ کتنے نیلے قلم باقی ہیں؟",
+    "reference": "11 قلم۔"
+  },
+  {
+    "id": "qa-02-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Which planet in our solar system is famous for its large, bright rings?",
+    "reference": "Saturn."
+  },
+  {
+    "id": "qa-02-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "نظام شمسی کا کون سا سیارہ اپنے بڑے اور روشن حلقوں کی وجہ سے مشہور ہے؟",
+    "reference": "زحل۔"
+  },
+  {
+    "id": "qa-03-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "A train departs at 9:15 am and arrives at 11:45 am on the same day. How long is the trip?",
+    "reference": "Two hours and 30 minutes."
+  },
+  {
+    "id": "qa-03-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "ٹرین صبح سوا نو بجے روانہ ہوئی اور اسی دن پونے بارہ بجے پہنچی۔ سفر کتنی دیر کا تھا؟",
+    "reference": "دو گھنٹے تیس منٹ۔"
+  },
+  {
+    "id": "qa-04-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Why does a wet towel dry faster in a breeze? Answer in one sentence.",
+    "reference": "Moving air carries water vapor away, allowing faster evaporation."
+  },
+  {
+    "id": "qa-04-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "گیلا تولیہ ہوا چلنے پر جلدی کیوں سوکھ جاتا ہے؟ ایک جملے میں جواب دیں۔",
+    "reference": "ہوا تولیے کے قریب سے آبی بخارات ہٹا دیتی ہے جس سے پانی تیزی سے بخارات بن کر اڑتا ہے۔"
+  },
+  {
+    "id": "qa-05-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Mina arrived before Ali. Ali arrived before Sana. Who arrived last?",
+    "reference": "Sana."
+  },
+  {
+    "id": "qa-05-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "مینا علی سے پہلے پہنچی اور علی ثنا سے پہلے پہنچا۔ سب سے آخر میں کون پہنچا؟",
+    "reference": "ثنا۔"
+  },
+  {
+    "id": "qa-06-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "How many sides do two separate hexagons have in total?",
+    "reference": "12 sides."
+  },
+  {
+    "id": "qa-06-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "دو الگ الگ مسدسوں کے کل کتنے ضلعے ہیں؟",
+    "reference": "12 ضلعے۔"
+  },
+  {
+    "id": "qa-07-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "Give one reason a library might keep a digital copy of a rare book.",
+    "reference": "It lets readers consult the book without damaging the original."
+  },
+  {
+    "id": "qa-07-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "کتب خانہ کسی نایاب کتاب کی ڈیجیٹل نقل کیوں محفوظ رکھ سکتا ہے؟ ایک وجہ بتائیں۔",
+    "reference": "قارئین اصل کتاب کو نقصان پہنچائے بغیر اسے پڑھ سکتے ہیں۔"
+  },
+  {
+    "id": "qa-08-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "What is the name of the process by which plants use sunlight to make food?",
+    "reference": "Photosynthesis."
+  },
+  {
+    "id": "qa-08-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "پودے سورج کی روشنی سے غذا بناتے ہیں۔ اس عمل کو کیا کہتے ہیں؟",
+    "reference": "ضیائی تالیف۔"
+  },
+  {
+    "id": "qa-09-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "If Thursday is the first day of a three-day festival, on which day does it end?",
+    "reference": "Saturday."
+  },
+  {
+    "id": "qa-09-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "اگر تین روزہ میلہ جمعرات کو شروع ہو تو کس دن ختم ہو گا؟",
+    "reference": "ہفتے کو۔"
+  },
+  {
+    "id": "qa-10-en",
+    "task": "qa",
+    "lang": "en",
+    "prompt": "A notice says the reading room is open every day except Tuesday. Is it open on Monday? Answer yes or no.",
+    "reference": "Yes."
+  },
+  {
+    "id": "qa-10-ur",
+    "task": "qa",
+    "lang": "ur",
+    "prompt": "اطلاع کے مطابق مطالعہ گاہ منگل کے سوا ہر روز کھلی رہتی ہے۔ کیا پیر کو یہ کھلی ہو گی؟ ہاں یا نہیں میں جواب دیں۔",
+    "reference": "ہاں۔"
+  },
+  {
+    "id": "summary-01-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe school garden was dry during the holidays. Pupils installed a rainwater tank. It now supplies enough water for all twelve beds.",
+    "reference": "A rainwater tank installed by pupils now waters all twelve garden beds."
+  },
+  {
+    "id": "summary-01-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nچھٹیوں میں اسکول کا باغ سوکھ گیا تھا۔ طلبہ نے بارش کا پانی جمع کرنے کے لیے ٹینکی لگائی۔ اب اس سے تمام بارہ کیاریوں کو پانی ملتا ہے۔",
+    "reference": "طلبہ کی لگائی ہوئی ٹینکی میں جمع بارش کا پانی اب باغ کی بارہ کیاریوں کے لیے کافی ہے۔"
+  },
+  {
+    "id": "summary-02-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe museum is repairing its roof. The main hall will close for two weeks. Visitors can still enter the courtyard free of charge.",
+    "reference": "Roof repairs will close the museum hall for two weeks while the courtyard stays open for free."
+  },
+  {
+    "id": "summary-02-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nعجائب گھر کی چھت کی مرمت ہو رہی ہے۔ مرکزی ہال دو ہفتے بند رہے گا۔ سیاح صحن میں اب بھی مفت داخل ہو سکیں گے۔",
+    "reference": "مرمت کے باعث عجائب گھر کا مرکزی ہال دو ہفتے بند رہے گا مگر صحن میں داخلہ مفت رہے گا۔"
+  },
+  {
+    "id": "summary-03-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe football final was planned for Friday. Heavy rain flooded the pitch. The two teams agreed to play on Sunday instead.",
+    "reference": "The teams moved Friday’s final to Sunday because rain flooded the pitch."
+  },
+  {
+    "id": "summary-03-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nفٹ بال کا فائنل جمعہ کو ہونا تھا۔ تیز بارش سے میدان میں پانی بھر گیا۔ دونوں ٹیموں نے اتوار کو کھیلنے پر اتفاق کیا۔",
+    "reference": "میدان میں بارش کا پانی بھرنے کے باعث جمعہ کا فائنل اتوار تک ملتوی ہو گیا۔"
+  },
+  {
+    "id": "summary-04-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nLast month a mobile library visited two villages. Readers asked for more stops. Starting in July it will serve five villages each week.",
+    "reference": "In response to readers, the mobile library will expand from two villages to five weekly in July."
+  },
+  {
+    "id": "summary-04-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nگزشتہ ماہ چلتا پھرتا کتب خانہ دو دیہات گیا۔ قارئین نے مزید مقامات پر آنے کی درخواست کی۔ جولائی سے یہ ہر ہفتے پانچ دیہات جائے گا۔",
+    "reference": "قارئین کی درخواست پر جولائی سے چلتا پھرتا کتب خانہ ہر ہفتے دو کی بجائے پانچ دیہات جائے گا۔"
+  },
+  {
+    "id": "summary-05-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nA bakery used to throw away unsold bread. It now sends the bread to a community kitchen each evening. Volunteers collect it at closing time.",
+    "reference": "Volunteers now take leftover bread from the bakery to a community kitchen every evening."
+  },
+  {
+    "id": "summary-05-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nبیکری میں بچ جانے والی ڈبل روٹی پہلے پھینک دی جاتی تھی۔ اب اسے ہر شام ایک فلاحی باورچی خانے میں بھیجا جاتا ہے۔ بیکری بند ہوتے وقت رضاکار اسے لے جاتے ہیں۔",
+    "reference": "رضاکار اب ہر شام بیکری کی بچی ہوئی ڈبل روٹی فلاحی باورچی خانے لے جاتے ہیں۔"
+  },
+  {
+    "id": "summary-06-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe old bridge needs repairs. Starting Monday buses will use the eastern road for ten days. Pedestrians may continue using the bridge.",
+    "reference": "Buses will take the eastern road for ten days from Monday while the bridge remains open to pedestrians."
+  },
+  {
+    "id": "summary-06-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nپرانے پل کو مرمت کی ضرورت ہے۔ پیر سے دس دن تک بسیں مشرقی سڑک سے گزریں گی۔ پیدل چلنے والے پل استعمال کر سکیں گے۔",
+    "reference": "مرمت کے دوران پیر سے دس دن تک بسیں مشرقی سڑک سے گزریں گی جبکہ پل پیدل چلنے والوں کے لیے کھلا رہے گا۔"
+  },
+  {
+    "id": "summary-07-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nForty students entered the science fair. A team from Multan built a low-cost solar cooker. The judges gave that team first prize.",
+    "reference": "A team from Multan won the science fair with an inexpensive solar cooker."
+  },
+  {
+    "id": "summary-07-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nسائنس میلے میں چالیس طلبہ شریک ہوئے۔ ملتان کی ایک ٹیم نے کم خرچ شمسی چولہا بنایا۔ ججوں نے اسی ٹیم کو پہلا انعام دیا۔",
+    "reference": "ملتان کی ٹیم نے سستا شمسی چولہا بنا کر سائنس میلے میں پہلا انعام جیتا۔"
+  },
+  {
+    "id": "summary-08-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe weekend market normally opens at noon. During August it will open at eight in the morning. Vendors want to avoid the midday heat.",
+    "reference": "In August the weekend market will open at 8 am instead of noon to avoid the heat."
+  },
+  {
+    "id": "summary-08-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nہفتہ وار بازار عام طور پر دوپہر بارہ بجے کھلتا ہے۔ اگست میں یہ صبح آٹھ بجے کھلے گا۔ دکاندار دوپہر کی گرمی سے بچنا چاہتے ہیں۔",
+    "reference": "گرمی سے بچنے کے لیے اگست میں ہفتہ وار بازار دوپہر کے بجائے صبح آٹھ بجے کھلے گا۔"
+  },
+  {
+    "id": "summary-09-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe city planted 300 saplings along the canal. Local clubs agreed to care for them. Each club will water its section twice a week.",
+    "reference": "Local clubs will water the city's 300 new canal-side saplings twice a week."
+  },
+  {
+    "id": "summary-09-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nشہری انتظامیہ نے نہر کے کنارے 300 پودے لگائے۔ مقامی کلبوں نے ان کی دیکھ بھال کی ذمہ داری لی۔ ہر کلب اپنے حصے کے پودوں کو ہفتے میں دو بار پانی دے گا۔",
+    "reference": "مقامی کلب نہر کے کنارے لگائے گئے 300 نئے پودوں کو ہفتے میں دو بار پانی دیں گے۔"
+  },
+  {
+    "id": "summary-10-en",
+    "task": "summary",
+    "lang": "en",
+    "prompt": "Summarize in one sentence.\n\nThe theatre sold all tickets for its evening play. Several families were unable to get seats. The actors have added an afternoon performance on Saturday.",
+    "reference": "The theatre added a Saturday afternoon show after the evening performance sold out."
+  },
+  {
+    "id": "summary-10-ur",
+    "task": "summary",
+    "lang": "ur",
+    "prompt": "ایک جملے میں خلاصہ لکھیں۔\n\nتھیٹر کے شام کے ڈرامے کے تمام ٹکٹ بک گئے۔ کئی خاندانوں کو نشستیں نہ مل سکیں۔ فنکاروں نے ہفتے کی سہ پہر ایک اضافی شو رکھنے کا فیصلہ کیا۔",
+    "reference": "شام کے تمام ٹکٹ بکنے پر ہفتے کی سہ پہر ڈرامے کا ایک اضافی شو رکھا گیا ہے۔"
+  },
+  {
+    "id": "translation-01-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nآخری بس ساڑھے چھ بجے روانہ ہوتی ہے۔",
+    "reference": "The last bus leaves at half past six."
+  },
+  {
+    "id": "translation-01-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nThe last bus leaves at half past six.",
+    "reference": "آخری بس ساڑھے چھ بجے روانہ ہوتی ہے۔"
+  },
+  {
+    "id": "translation-02-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nبراہ کرم یہ کتابیں جمعہ تک واپس کر دیں۔",
+    "reference": "Please return these books by Friday."
+  },
+  {
+    "id": "translation-02-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nPlease return these books by Friday.",
+    "reference": "براہ کرم یہ کتابیں جمعہ تک واپس کر دیں۔"
+  },
+  {
+    "id": "translation-03-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nہم دریا کی آواز سن سکتے تھے لیکن اسے دیکھ نہیں سکتے تھے۔",
+    "reference": "We could hear the river but could not see it."
+  },
+  {
+    "id": "translation-03-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nWe could hear the river but could not see it.",
+    "reference": "ہم دریا کی آواز سن سکتے تھے لیکن اسے دیکھ نہیں سکتے تھے۔"
+  },
+  {
+    "id": "translation-04-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nکیا کراچی سے بھیجا گیا پارسل آ گیا ہے؟",
+    "reference": "Has the parcel from Karachi arrived yet?"
+  },
+  {
+    "id": "translation-04-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nHas the parcel from Karachi arrived yet?",
+    "reference": "کیا کراچی سے بھیجا گیا پارسل آ گیا ہے؟"
+  },
+  {
+    "id": "translation-05-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nاگر کل بارش ہوئی تو ہم کتب خانے کے اندر ملیں گے۔",
+    "reference": "If it rains tomorrow, we will meet inside the library."
+  },
+  {
+    "id": "translation-05-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nIf it rains tomorrow, we will meet inside the library.",
+    "reference": "اگر کل بارش ہوئی تو ہم کتب خانے کے اندر ملیں گے۔"
+  },
+  {
+    "id": "translation-06-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nمیری چھوٹی بہن نے اس گرمی میں سائیکل چلانا سیکھا۔",
+    "reference": "My younger sister learned to ride a bicycle this summer."
+  },
+  {
+    "id": "translation-06-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nMy younger sister learned to ride a bicycle this summer.",
+    "reference": "میری چھوٹی بہن نے اس گرمی میں سائیکل چلانا سیکھا۔"
+  },
+  {
+    "id": "translation-07-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nجب تک گرد بیٹھ نہ جائے کھڑکی مت کھولیں۔",
+    "reference": "Do not open the window until the dust settles."
+  },
+  {
+    "id": "translation-07-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nDo not open the window until the dust settles.",
+    "reference": "جب تک گرد بیٹھ نہ جائے کھڑکی مت کھولیں۔"
+  },
+  {
+    "id": "translation-08-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nپانچ سال سے کم عمر بچوں کے لیے ٹکٹ مفت ہیں۔",
+    "reference": "Tickets for children under five are free."
+  },
+  {
+    "id": "translation-08-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nTickets for children under five are free.",
+    "reference": "پانچ سال سے کم عمر بچوں کے لیے ٹکٹ مفت ہیں۔"
+  },
+  {
+    "id": "translation-09-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nاس نے لفافے کی پچھلی طرف پتہ لکھا۔",
+    "reference": "She wrote the address on the back of the envelope."
+  },
+  {
+    "id": "translation-09-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nShe wrote the address on the back of the envelope.",
+    "reference": "اس نے لفافے کی پچھلی طرف پتہ لکھا۔"
+  },
+  {
+    "id": "translation-10-en",
+    "task": "translation",
+    "lang": "en",
+    "prompt": "Translate into English. Return only the translation.\n\nدھند کی وجہ سے اجلاس دو بار ملتوی ہوا۔",
+    "reference": "The meeting was postponed twice because of the fog."
+  },
+  {
+    "id": "translation-10-ur",
+    "task": "translation",
+    "lang": "ur",
+    "prompt": "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nThe meeting was postponed twice because of the fog.",
+    "reference": "دھند کی وجہ سے اجلاس دو بار ملتوی ہوا۔"
+  }
+]

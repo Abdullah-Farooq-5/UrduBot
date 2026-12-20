@@ -2,7 +2,7 @@
 
 **A bilingual Urdu–English assistant based on [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B).** This CS 417 project is in progress.
 
-We are adapting Qwen2.5-0.5B to Urdu while measuring whether it retains English. We will compare 70/30 and 80/20 Urdu–English training mixtures at an equal token budget, then compare instruction tuning with and without continual pre-training.
+We are adapting Qwen2.5-0.5B to Urdu while measuring whether it retains English. We compared 70/30 and 80/20 Urdu–English training mixtures at an equal token budget. Our next comparison tests instruction tuning with and without continual pretraining.
 
 ## 1. Prepare the Urdu corpus
 
@@ -25,7 +25,7 @@ We removed 15 duplicate training documents and one training copy of a test docum
 
 Every row in `data/urdu/*.jsonl` has an ID derived from its original split and one-based document number. The local manifest records file checksums, cleaning counts and the normalizer version. Each run requires a fresh output directory. Use `--out data/urdu-v2` to compare a new run.
 
-**Keep course text private.** Git excludes `data/`, downloaded assets, training outputs and local environments. Only code, documentation and aggregate results belong in the repository. Keep credentials out of source files.
+**Keep course text private.** Git excludes `data/`, downloaded assets, training outputs and local environments. The repository contains code, documentation, original evaluation prompts and aggregate results. Keep credentials out of source files.
 
 ## 2. Encode with Qwen
 
@@ -74,10 +74,43 @@ This sample includes 2,971 training and 47 validation documents from our corpus.
 
 **Save results.** The notebook exports the LoRA adapter, configuration, metrics and loss plot in a ZIP. Keep the archive private for review. A separate `resume.pt` retains optimizer state in the run directory. Set `SAVE` to private persistent storage before training if you need to survive a runtime reset. Use only your own checkpoints.
 
-## Experiment plan
+## CPT results
 
-1. Mix English replay text with Urdu by Qwen token count. Hold the total training budget constant.
-2. Measure held-out Urdu and English perplexity before and after continued pretraining.
-3. Compare direct instruction tuning against instruction tuning after continued pretraining. Use the same bilingual examples and evaluate both paths alongside Qwen Base and Instruct on at least 50 unseen prompts.
+Both Tesla T4 runs used the same base weights, validation blocks, seed, optimizer settings and total input budget. Each trained 540,672 LoRA parameters (rank 8, alpha 16, query and value projections). Lower perplexity is better.
 
-The counts above describe data preparation. Model training and evaluation are pending.
+| Initialization or run | Urdu validation PPL | English validation PPL |
+|---|---:|---:|
+| Qwen2.5-0.5B before CPT | 17.9875 | 27.2857 |
+| 70% Urdu, 30% English | 15.8974 | **22.8458** |
+| 80% Urdu, 20% English | **15.7703** | 23.5426 |
+
+Both runs improved on the base in both languages. Increasing Urdu from 70% to 80% reduced Urdu perplexity by 0.80% and increased English perplexity by 3.05% relative to the 70% run. This measures next-token prediction on two small validation samples. A single seed cannot establish that the difference generalizes to other runs or to conversation.
+
+**Checkpoint choice.** After inspecting validation results, we gave the two languages equal weight by averaging their validation losses. Exponentiating this mean gives a geometric mean perplexity of 19.0575 for `ur70` and 19.2684 for `ur80`. We selected `ur70` for instruction tuning. This is a post-hoc selection rule.
+
+## 4. Compare bilingual instruction tuning with and without CPT
+
+[Training and generation notebook](02_sft.ipynb) · [Data preparation](scripts/prepare_sft.py) · [Evaluation prompts](prompts.json)
+
+To rebuild the private input bundle, keep both 200-step ZIP files from section 3 in `runs/cpt/` under their original names. Use the environment from section 2. The script checks source revisions, input hashes, baseline metrics and duplicate prompts. It requires a new output path.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyarrow==20.0.0 numpy==2.2.6
+.\.venv\Scripts\python.exe scripts/prepare_sft.py
+```
+
+The preparation script samples and filters public training splits, normalizes whitespace, formats single-turn ChatML and masks the user prompt. The two languages have equal example counts by answer language. The total training set has 249,832 tokens, including 122,143 supervised tokens. Each example fits within 384 tokens without truncation.
+
+| Task | Training per language | Validation per language |
+|---|---:|---:|
+| Question answering | 512 | 32 |
+| Writing | 192 | 12 |
+| Translation | 192 | 12 |
+| Summarization | 128 | 8 |
+| **Total** | **1,024** | **64** |
+
+Sources include [Urdu Instruct by Large Traversaal](https://huggingface.co/datasets/large-traversaal/urdu-instruct) (CC BY-SA 4.0), [Databricks Dolly 15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k) (CC BY-SA 3.0) and [XL-Sum by Hasan et al.](https://huggingface.co/datasets/csebuetnlp/xlsum) (Urdu news summaries, CC BY-NC-SA 4.0). Use the bundle privately for noncommercial coursework. Review source terms before distributing derived material.
+
+**Run on a GPU.** In a fresh private Colab T4 runtime, open `02_sft.ipynb`, choose **Run all**, and upload `data/sft/urdubot-sft.zip` at the prompt. The notebook trains two adapters sequentially. Direct SFT initializes a new LoRA adapter on the untouched base. CPT + SFT continues the selected adapter. Both use a fresh AdamW optimizer, a learning rate of 0.0001 and one pass through the same shuffled examples in 256 updates. The CPT arm has the additional prior pretraining budget.
+
+**Evaluation.** Both trained adapters, Qwen Base and [Qwen Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) receive 60 fixed prompts in the same ChatML format. Each task has ten matched English–Urdu pairs. Reference answers are withheld during generation. The notebook exports adapters, validation losses, a plot, 240 responses, a blinded judging file and a separate model key in `urdubot-sft-results.zip`. Keep the ZIP private. Generation and judge scores are pending.

@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent
 BASE = "Qwen/Qwen2.5-0.5B"
 REV = "060db6499f32faf8b98477b0a26969ef7d8b9987"
 ARCHIVES = ROOT / "runs" / "sft"
+V4 = ARCHIVES / "urdubot-v4-results.zip"
+V4_SHA = "dcd6d7186ce7003be12b149314ac51544d277ed4f63b26528aac728853520fed"
 LABELS = {"cpt_sft": "CPT + SFT", "direct_sft": "Direct SFT"}
 
 st.set_page_config(page_title="UrduBot", page_icon="✦", layout="centered")
@@ -31,7 +33,7 @@ st.markdown(
 )
 
 
-def archive_path():
+def previous_archive():
     for name in (
         "urdubot-v3-results.zip",
         "urdubot-v3-generations.zip",
@@ -54,24 +56,36 @@ def load_model(path, modified, arm):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     with zipfile.ZipFile(path) as archive:
-        run = json.loads(archive.read("run.json"))
-        cfg = run["settings"]
-        v3 = cfg.get("experiment") == "v3"
-        modules = (
-            ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-            if v3
-            else ["q_proj", "v_proj"]
-        )
-        shape = (32, 64) if v3 else (8, 16)
-        if (
-            (cfg["model"], cfg["revision"]) != (BASE, REV)
-            or (cfg["rank"], cfg["alpha"]) != shape
-            or cfg.get("modules", modules) != modules
-        ):
-            raise ValueError("Incompatible adapter configuration")
-        spec = json.loads(archive.read(arm + ".json"))["spec"]
-        data = archive.read(arm + "/adapter/adapter_model.safetensors")
-        if hashlib.sha256(data).hexdigest() != spec["adapter"]:
+        modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+        shape = (32, 64)
+        if arm == "v4":
+            training = json.loads(archive.read("training.json"))
+            cfg = json.loads(archive.read("adapter/adapter_config.json"))
+            if (
+                training["base"] != BASE or training["revision"] != REV
+                or training["run"]["tag"] != "v4"
+                or cfg["base_model_name_or_path"] != BASE
+                or (cfg["r"], cfg["lora_alpha"]) != shape
+                or set(cfg["target_modules"]) != set(modules)
+            ):
+                raise ValueError("Incompatible V4 adapter")
+            data = archive.read("adapter/adapter_model.safetensors")
+            expected = V4_SHA
+            run = {"settings": {"experiment": "v4"}, "repetition_penalty": 1.08}
+        else:
+            run = json.loads(archive.read("run.json"))
+            cfg = run["settings"]
+            if cfg.get("experiment") != "v3":
+                modules, shape = ["q_proj", "v_proj"], (8, 16)
+            if (
+                (cfg["model"], cfg["revision"]) != (BASE, REV)
+                or (cfg["rank"], cfg["alpha"]) != shape
+                or cfg.get("modules", modules) != modules
+            ):
+                raise ValueError("Incompatible adapter configuration")
+            expected = json.loads(archive.read(arm + ".json"))["spec"]["adapter"]
+            data = archive.read(arm + "/adapter/adapter_model.safetensors")
+        if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError("The adapter checksum does not match this run.")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
@@ -108,7 +122,7 @@ def answer(text, arm, path):
         model.device
     )
     length = batch.input_ids.shape[1]
-    limit = 512 if run["settings"].get("experiment") == "v3" else 384
+    limit = 512 if run["settings"].get("experiment") in ("v3", "v4") else 384
     cap = 160 if limit == 512 else 128
     if length > limit:
         raise ValueError(f"Shorten your question to fit the {limit}-token demo input limit.")
@@ -137,13 +151,21 @@ def show(role, text, limited=False):
 
 
 def main():
-    path = archive_path()
-    if not path:
-        st.info("Place urdubot-v3-results.zip in runs/sft/ to enable local inference.")
+    previous = previous_archive()
+    options = {}
+    if V4.is_file():
+        options["v4"] = ("V4 · Everyday translation", V4)
+    if previous:
+        version = "V3" if "-v3-" in previous.name else "V2" if "-v2-" in previous.name else "Pilot"
+        for key, label in LABELS.items():
+            options[key] = (f"{version} · {label}", previous)
+    if not options:
+        st.info("Place urdubot-v4-results.zip or urdubot-v3-results.zip in runs/sft/ to enable inference.")
         return
-    st.caption("Loaded archive · " + path.name)
     left, right = st.columns([3, 1], vertical_alignment="bottom")
-    arm = left.selectbox("Training path", list(LABELS), format_func=LABELS.get)
+    arm = left.selectbox("Model", list(options), format_func=lambda key: options[key][0])
+    path = options[arm][1]
+    st.caption("Selected archive · " + path.name)
     if right.button("Clear chat", use_container_width=True):
         st.session_state.messages = []
     if st.session_state.get("arm") != arm:
@@ -152,7 +174,7 @@ def main():
     if path.name == "pilot.zip":
         st.warning("Pilot checkpoint · Responses often repeat or switch languages.")
     st.caption(
-        "Each question is independent. Answers can contain mistakes. Messages stay in this browser session on the local server."
+        "Each question is independent. Check translations carefully, especially dates, amounts and names."
     )
     for message in st.session_state.messages:
         show(*message)
@@ -161,7 +183,7 @@ def main():
         st.write("Try a prompt")
         for suggestion in [
             "پانی کی تین حالتیں کون سی ہیں؟",
-            "Translate into English. آج موسم خوشگوار ہے۔",
+            "Translate into English. Return only the translation.\n\nآج موسم خوشگوار ہے۔",
             "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nPlease leave the bag at the reception desk.",
             "Summarize in one sentence. The library closed for renovations in March. It reopened in May with a new reading room.",
         ]:

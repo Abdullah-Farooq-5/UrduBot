@@ -2,7 +2,9 @@
 
 **A bilingual Urdu–English assistant based on [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B).** This CS 417 project is in progress.
 
-We are adapting Qwen2.5-0.5B to Urdu while measuring whether it retains English. We compared 70/30 and 80/20 Urdu–English training mixtures at an equal token budget. We measured the effect of pretraining on instruction following and designed a larger translation experiment.
+See the [latest translation results and failure cases](#v4-results).
+
+We are adapting Qwen2.5-0.5B to Urdu while measuring whether it retains English. We compared 70/30 and 80/20 Urdu–English training mixtures at an equal token budget. In [V3](#v3-results), both training paths improved on V2 in news translation. The extra benefit of Urdu pretraining remains uncertain.
 
 ## 1. Prepare the Urdu corpus
 
@@ -160,12 +162,32 @@ CPT + SFT won 5 comparisons, tied 51 and lost 4 against direct SFT. The mean dif
 
 [Training notebook](03_v3.ipynb) · [Data builder](scripts/prepare_v3.py) · [Fresh prompt bank](prompts_v3.json)
 
-**Status** — Inputs and pipeline prepared. Full-scale GPU results pending. No V3 gain is assumed.
+### V3 results
+
+**Both V3 models improved on V2 for news translation.** CPT + SFT ranked first in both directions. The difference between the V3 models was small enough that the ranking could change on another sample. Both V3 paths are available for comparison in the demo.
+
+| Model | English → Urdu chrF++ ↑ | Urdu → English chrF++ ↑ | Mean judge score / 4 ↑ | Responses at token cap / 60 ↓ |
+|---|---:|---:|---:|---:|
+| Qwen Base | 5.79 | 9.81 | 0.73 | 47 |
+| Qwen Instruct | 8.42 | 18.80 | 1.32 | 15 |
+| V2 CPT + SFT | 8.13 | 14.63 | 1.23 | 2 |
+| V3 Direct SFT | 21.62 | 26.34 | 2.13 | 0 |
+| V3 CPT + SFT | **22.72** | **27.47** | **2.20** | 0 |
+
+**Translation.** Each direction uses the same 100 NTREX news documents. chrF++ measures reference overlap, not percent accuracy. CPT added 1.10 points toward Urdu and 1.13 toward English relative to Direct SFT. A post-run paired bootstrap gave approximate 95% intervals of [−0.02, 2.26] and [−0.54, 2.84] points respectively. Both include zero. To reproduce the intervals, draw 10,000 sets of document counts with `np.random.default_rng(20261220).multinomial(100, [.01] * 100, size=10000)` in archive order. Use identical counts for both models, recompute corpus chrF++ for each draw, then take the 2.5th and 97.5th percentiles of the paired differences. These intervals cover document sampling only. We ran one training seed.
+
+**Instruction following.** On 60 separate prompts, CPT + SFT scored higher on 10, tied on 42 and scored lower on 8. The paired mean difference was +0.067 out of 4 (95% bootstrap interval −0.13 to +0.27). Direct SFT led on the 20 short translation prompts, 1.80 vs 1.45. Qwen3-4B-Instruct-2507 passed only 5 of 6 controls. It awarded 2/4 to an unrelated Urdu summary about a cancelled flight when the passage described a power cut interrupting a game. Treat the scores as exploratory.
+
+**Error review.** CPT + SFT answered the Kenya question correctly in English but placed Kenya in America in Urdu (`qa-07`). It changed an open shop to a closed shop in `translation-06-en`. Neither V3 model hit the generation limit on these 60 prompts, yet both made substantial meaning errors. Blind bilingual human evaluation remains pending.
+
+**Training record.** We resumed CPT at step 900 on a Kaggle T4 using FP16 after the Colab T4 run used BF16. Across all 1,000 steps, held-out Urdu perplexity fell from 16.59 to 8.29 and English from 15.82 to 12.28. After 2,722 SFT steps per path, Urdu / English validation losses were 1.052 / 1.615 for Direct SFT and 0.991 / 1.601 for CPT + SFT. These measurements apply to the V3 validation sets.
+
+The private results archive includes the three adapters, metrics, responses and judge records. Its SHA-256 is `44e7ee3c42d40e73af11b98fcfb1f3f01e8dbd05fcbec3490e79e0c8b4a2fa4f`.
 
 ### Run the prepared bundle
 
 1. Open the local `03_v3.ipynb` in a fresh Colab GPU session. An A100 with 40 GB or more is recommended. Select **Run all**. This notebook does not require a prior CPT notebook run in the same session.
-2. The default uses a private `MyDrive/UrduBot-v3` folder for the input, recovery files and results. Approve the Drive mount only in a trusted session or set `USE_DRIVE=False` to use temporary storage. Allow several GB of free space. Upload `data/v3/urdubot-v3.zip` once. Kaggle supports a private input with the same name and Internet enabled. Save Kaggle outputs privately before ending a session.
+2. The default uses a private `MyDrive/UrduBot-v3` folder for the input, recovery files and results. Approve the Drive mount only in a trusted session or set `USE_DRIVE=False` to use temporary storage. Allow several GB of free space. Upload `data/v3/urdubot-v3.zip` once. On Kaggle, enable Internet and attach the bundle privately. For recovery, also attach your own CPT `resume.pt`. Only set `REQUIRE_CPT_RESUME=False` when intentionally starting a fresh run. Save Kaggle outputs privately before ending a session.
 3. Resume from persisted checkpoints by rerunning with the same GPU type, libraries and bundle. Each checkpoint includes optimizer state. A changed configuration creates a different run directory. For a new input ZIP, choose a new `ROOT` folder so the cached input is not reused.
 4. Save `urdubot-v3-results.zip` under `runs/sft/`. The earlier stages also write a models archive after training and a generations archive before judging. To resume training, retain the whole run directory. Never publish these ZIPs wholesale.
 
@@ -204,13 +226,61 @@ The private `data/v3/review.csv` contains 50 training pairs from each of four so
 .\.venv\Scripts\python.exe scripts/prepare_v3.py --review data/v3/review.csv --out data/v3-reviewed
 ```
 
-### Evaluation plan
+### Evaluation protocol
 
 All five models receive the same ChatML prompts, greedy decoding, 1.08 repetition penalty and 160-token cap. The baselines are untouched Qwen Base, official Instruct and V2 CPT + SFT. The two new arms share the same SFT budget. The 60 fresh prompts cover QA, translation and summarization. The judge sees each answer anonymously. Inspect the controls and confidence intervals before comparing small differences.
 
 For translation, separately evaluate [Microsoft NTREX-128](https://github.com/MicrosoftTranslator/NTREX) (Federmann, Kocmi and Xin, 2022, CC BY-SA 4.0) using a frozen sample of 100 distinct news documents, one sentence each, in both directions. English is the original source. Urdu-to-English reverses the references. Report [SacreBLEU chrF++](https://github.com/mjpost/sacrebleu) separately for each direction alongside a blind human assessment of meaning and readability. This sample is not the complete benchmark. The code blocks exact normalized matches to held-out sentence pairs. Near duplicates and prior exposure during base pretraining remain possible.
 
-## 6. Local Streamlit demo
+## 6. V4 · Everyday translation on one T4
+
+[Data builder](scripts/prepare_v4.py) · [Kaggle notebook](04_v4.ipynb) · [Completed run](#v4-results)
+
+V4 continues the V3 CPT + SFT adapter for Qwen2.5-0.5B. V3 remains the controlled comparison for the course. V4 changes the data and adds training time, so a gain cannot be attributed to filtering alone.
+
+### V4 results
+
+The Kaggle T4 run finished all 1,808 updates on 43,387 examples. From 62,651 candidates, the filter retained 9,608 TED2020, 5,721 OpenSubtitles, 1,631 GlobalVoices and 1,040 Tatoeba pairs. Each pair supplied both translation directions. We mixed these with 7,387 instruction and practice examples. We continued the V3 adapter for one pass at a peak learning rate of 0.00004, with a batch of 24 and microbatches of three.
+
+**Step 1,750** minimized the equally weighted mean of the two development losses. Translation loss fell from 1.8801 to 1.5589. Instruction loss rose slightly from 1.4103 to 1.4133. The model improved translation while general instruction following remains uncertain.
+
+| Set | Target | Sentences | V3 CPT + SFT | V4 | V4 − V3 (95% interval) | NLLB-600M |
+|---|---|---:|---:|---:|---:|---:|
+| NTREX news | Urdu | 100 | 22.72 | 23.82 | +1.10 [−0.10, 2.33] | 50.38 |
+| NTREX news | English | 100 | 27.47 | 32.42 | +4.95 [3.23, 6.72] | 58.74 |
+| Reused everyday | Urdu | 10 | 24.58 | 35.30 | +10.72 [2.47, 19.14] | 47.84 |
+| Reused everyday | English | 10 | 40.99 | 41.31 | +0.32 [−9.96, 10.12] | 62.65 |
+| Fresh everyday | Urdu | 12 | 24.97 | 29.68 | +4.71 [−0.59, 9.55] | 54.75 |
+| Fresh everyday | English | 12 | 36.18 | 40.99 | +4.81 [−4.26, 14.09] | 66.76 |
+
+All scores are corpus chrF++ (SacreBLEU 2.5.1). The NLLB specialist runs separately and is excluded from the demo and the Qwen adapter. The post-run intervals use the [V3 bootstrap method](#v3-results) with seed 41704 reset for each row, sampling the row's own number of sentences with replacement in archive order. These are descriptive comparisons from one run. Small samples and reuse of earlier prompts limit the conclusions.
+
+**Meaning still breaks.** V4 corrected Kenya's continent in Urdu. It also changed an 80-rupee refund into 80 dollars and invented London and June 25 for a meeting moved from Tuesday to Thursday. It answered 21 for an age question requiring 14 + 3. These are spot checks. A bilingual human review of the 92 anonymized prompts is still pending. The V3 judge scores do not apply to V4.
+
+The private archive SHA-256 is `672979ee0b6d793dfe4ebec408856a1b06baac2cb620424d97d74f51c036ee55`. The verified adapter is the default experimental translation model. Use V3 for the controlled CPT comparison.
+
+### What went wrong in V3?
+
+- The 31,580 translation instructions represented 15,790 distinct pairs. Of those, 4,321 came from government releases, 3,486 from voice-assistant requests and 898 from templates. A check of the translation targets found no English occurrences of “tailor”, “rickshaw” or “fare” as standalone words. Word matching ignored punctuation. The base model may have seen those words elsewhere.
+- Translation targets averaged 3.11 Qwen tokens per whitespace-delimited Urdu word and 1.30 per English word. This makes Urdu more expensive to represent. It does not establish that the tokenizer caused the errors.
+- We verified the prompt and answer boundaries for all 43,535 training rows. Both adapters still missed basic Urdu questions. V3 had only 114 examples labelled Urdu reasoning. Its reference-overlap metrics and automated judge overstated the quality of some individual outputs.
+
+### Run and recover
+
+1. In a new private Kaggle notebook, import `04_v4.ipynb`, enable Internet, select a T4 and attach **only** `data/v4/urdubot-v4.zip` as a private dataset. Either a ZIP or the unpacked contents work. Choose **Run All**. No Drive mount or separate V3 checkpoint is needed.
+2. The notebook checks the manifest, screens candidates with [LaBSE](https://huggingface.co/sentence-transformers/LaBSE), trains FP16 LoRA on one GPU and compares development loss to step zero. The blend weights translation and instruction validation loss equally. The chosen checkpoint can be V3. Check the selected step and review the two losses separately.
+3. For recovery, save `v4-resume.zip` privately and reattach it with the same V4 input on the same accelerator. It contains the selected pairs, optimizer, adapter and training progress. Without a recovery file in a new session, training begins from the bundled V3 adapter.
+4. Download `urdubot-v4-results.zip` **after generation**. Check for `results.json` and `blind.json`. The last cell optionally compares [NLLB-200 distilled 600M](https://huggingface.co/facebook/nllb-200-distilled-600M) as a separate non-commercial research baseline. Its scores belong to that model alone. The Qwen evaluation archive is saved before that cell.
+
+### Rebuild the private input
+
+From the project root, run `python scripts/prepare_v4.py` with Python 3.13 and the project tokenizer dependency. It needs the original `data/v3/urdubot-v3.zip`, the recorded `runs/sft/urdubot-v3-results.zip` and Internet. The builder checks the V3 run and OPUS downloads against pinned hashes. Rebuilding with different data requires deliberately updating the manifest digest and experiment version.
+
+The [OPUS](https://opus.nlpl.eu/) releases are Tatoeba v2026-07-08, TED2020 v1, GlobalVoices v2018q4 and OpenSubtitles v2024. The private bundle contains 62,651 candidate pairs after script, length, number, punctuation, polarity and exact-duplicate checks, plus 7,387 replay and practice examples. V4 holds 180 new pairs and 192 V3 validation instructions aside for development. The model sees at most 18,000 selected pairs in both directions. Subtitles may contain slang, offensive content and imperfect alignment. Similarity checks can miss mistranslations. Keep all corpora and archives private and review source terms before any release.
+
+The 60 existing prompts and 100 bidirectional NTREX examples are reused diagnostics. We added 12 original everyday sentence pairs in both directions and eight QA prompts after freezing the bundle. We screened these 32 probes for normalized exact matches against the V3 instruction data and V4 inputs. They are developer-written checks, with possible semantic and pretraining overlap. Report them separately. Compare answers in `blind.json` before opening the model key. Check negation, quantities, named entities, factual accuracy and natural Urdu. Use fresh independent prompts before claiming generalization. The optional specialist has separate input formatting and beam search. The demo lets you compare V4 with the V3 models on the same questions.
+
+## 7. Local Streamlit demo
 
 Use a separate Python 3.13 environment for inference because the data preparation environment pins a different tokenizer version. Run these commands from the project root in PowerShell.
 
@@ -220,4 +290,4 @@ python -m venv runs\demo-env
 .\runs\demo-env\Scripts\python.exe -m streamlit run app.py --server.address localhost
 ```
 
-The app loads the chosen adapter directly from the private results archive. It prefers V3 results or generations, then V2 results or recovery, then `runs/sft/pilot.zip` with a visible warning. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.
+The app loads the chosen adapter directly from the private results archive. Place the verified `urdubot-v4-results.zip` and `urdubot-v3-results.zip` in `runs/sft/`. The app defaults to V4 when present. It also offers both V3 paths, falling back to V2 or pilot archives if V3 is unavailable. The V4 adapter hash is pinned in `app.py`. Verify the weights before changing it for a new run. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.

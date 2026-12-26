@@ -291,3 +291,49 @@ python -m venv runs\demo-env
 ```
 
 The app loads the chosen adapter directly from the private results archive. Place the verified `urdubot-v4-results.zip` and `urdubot-v3-results.zip` in `runs/sft/`. The app defaults to V4 when present. It also offers both V3 paths, falling back to V2 or pilot archives if V3 is unavailable. The V4 adapter hash is pinned in `app.py`. Verify the weights before changing it for a new run. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.
+
+## 8. V5 dataset curation with Qwen
+
+Qwen generates labels on Kaggle. The student is still Qwen2.5-0.5B. This stage makes no AWS calls and performs no model comparison or training.
+
+1. Use the existing private V3 and V4 inputs, V4 results and Assignment 1 training corpus. Run `python scripts/prepare_v5.py` with the tokenizer dependency installed. This builds the private base and generation queue under `data/v5/`. The current queue digest is pinned in the notebook.
+2. Import `05_qwen.ipynb` into a private Kaggle notebook. Attach **only** `data/v5/v5-input.zip` as a private dataset, enable Internet, choose T4 ×2 and run all. Two GPUs use [Qwen3-32B in 4-bit](https://huggingface.co/unsloth/Qwen3-32B-bnb-4bit). A single GPU selects [Qwen3-14B in 4-bit](https://huggingface.co/unsloth/Qwen3-14B-bnb-4bit).
+3. Download `qwen-v5.jsonl` before the session ends. Partial progress works. To continue, attach that file as a second private dataset alongside the same ZIP in a new session using the same GPU count. Progress estimates depend on the current throughput and task mix.
+4. From PowerShell run `python scripts/prepare_v5.py --merge "$HOME\Downloads\qwen-v5.jsonl"`. This screens the returned labels and writes a combined candidate file locally. Use only the latest cumulative export. Each export includes the same base.
+
+The base contains 10,000 translation examples from 5,000 high-similarity V4 OPUS pairs in both directions, 4,698 English replay examples and 4,000 generated reasoning problems. The queue contains 3,400 translation requests, 6,500 Urdu passages for extractive QA, reading and summarization, and 3,600 dialogue scenarios. The teacher sees source sentences and passages, without existing target translations. New English sources come from V4 candidates outside the selected pairs. Urdu sources come from the Assignment 1 training split. Multiple tasks from the same passage belong together in any future split.
+
+The proposed 40,000 examples are a target. Actual totals depend on completed jobs and filters. Rows retain provenance and are candidates only. Exact matching, script checks, digit checks and quote extraction cannot establish semantic accuracy. Inspect a sample per task for name preservation, mistranslation, unsupported claims, privacy issues and natural Urdu. Keep data private and check source terms before release. No V5 model has been trained yet.
+
+### Offline, assistant-authored dataset
+
+For the current V5 experiment use the **curated export** only. The earlier teacher export shares the same 18,698 base examples and must stay separate. From the project root, run `python scripts/prepare_v5.py --curate` with the tokenizer installed. The export uses `data/v5/base.jsonl`, `data/v5/v5-input.zip`, the private `data/v5/translation-labels.json` and the existing evaluation archives. It requires no teacher inference or credentials.
+
+The [original examples](v5_examples.json) were written by an AI assistant. The file contains English and Urdu sentence pairs, Urdu requests and replies, and bilingual passage patterns with two questions, answers and a summary. The source text for retranslation stays private. Of the 216 translation jobs in the recovered checkpoint, 174 received new translations and 42 were omitted for quality or context. The builder never imports the raw Qwen responses. It checks task IDs against the queue and uses the original source text or its recorded cleanup.
+
+| Additional source | Rows |
+|---|---:|
+| 174 retranslated pairs in both directions | 348 |
+| 80 original pairs in both directions | 160 |
+| Original Urdu dialogue and requests | 48 |
+| 23 passage patterns with five variations and five tasks each | 575 |
+| **New rows** | **1,131** |
+
+One more passage pattern was excluded because an answer matched the evaluation set. The result contains 19,829 candidates including 5,369 bidirectional pairs. Rows have a source, reference, target language, task, prompt and answer. Keep both directions and every variant of a passage together by source and reference. Use the existing independent evaluation splits. Repeated patterns can inflate results on random row splits. These are AI-authored or automatically selected candidates with no independent human quality rating. Review naturalness, dialect, factual support and alignment before making quality claims. Keep derived data private.
+
+## 9. Full Assignment 1 continual pretraining
+
+[06_cpt.ipynb](06_cpt.ipynb) trains a fresh rank-32 LoRA adapter on Qwen2.5-0.5B independently of teacher generation. The earlier V3 controlled comparison remains separate. Starting from the base preserves the order of pretraining followed by instruction tuning.
+
+The private archive uses **137,057** cleaned training documents (194,863,037 Urdu tokens including EOS) and 83,521,536 English replay tokens from the [WikiText-103 raw training split](https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-103-raw-v1). The script accepts all retained Urdu training documents, including noisy web text. Compared with V3 this changes both data filtering and training duration. The training stream excludes validation and test splits. The V3 validation blocks remain fixed for Urdu and English. The builder checks for identical aligned blocks, which cannot rule out partial or semantic overlap.
+
+### Kaggle
+
+1. Import the notebook into a new private session. Add `data/v5/full-cpt.zip` as a private dataset. Enable Internet and choose one T4 or T4 ×2. Run all. The effective batch stays at 20 blocks of 512 tokens for either GPU count.
+2. The notebook reports throughput and ETA. At 344 seconds per 100 updates in the prior single-T4 Kaggle run, 27,186 updates would take about 26 hours before extra overhead. Actual timing depends on the runtime. The default eight-hour training window is configurable.
+3. Download `full-cpt-resume.pt` before each session ends. Reattach it alongside the same data, set `REQUIRE_RESUME = True`, run all and check the starting step. The checkpoint stores the LoRA parameters, optimizer, loss scaler, step, partial metrics, history and best validation weights. Switching GPU count can change floating-point rounding.
+4. Save `full-cpt-results.zip` at completion. It contains the best and final adapters and `run.json`. Inspect both validation curves before choosing an adapter for SFT. The best score uses 70% Urdu and 30% English validation loss. Step zero is eligible.
+
+### Rebuild the input only if needed
+
+With the cleaned train split and the private V3 archive in place, run `python scripts/prepare_full_cpt.py` from the project root. The local build used Python 3.13, tokenizers 0.22.1, numpy 2.5.5 and pyarrow 26.0.1. The builder verifies the input and download hashes, caches the token streams under `.cache/full-cpt/` and refuses to overwrite the private archive. The notebook pins the inner manifest digest. Never publish the corpus, token IDs or recovery files.

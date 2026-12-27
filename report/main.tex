@@ -1,0 +1,229 @@
+% !TeX program = xelatex
+% Overleaf: choose XeLaTeX in Settings. All figures are local vector PDFs.
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=20mm,right=20mm,top=22mm,bottom=22mm,headheight=14pt,headsep=12pt,footskip=25pt]{geometry}
+\usepackage{fontspec,graphicx,booktabs,amsmath,fancyhdr}
+\usepackage[hidelinks,unicode]{hyperref}
+\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,Scale=0.89]
+\newfontfamily\urdutext[Script=Arabic]{Amiri-Regular.ttf}
+\newcommand{\ur}[1]{\mbox{\beginR\urdutext\fontsize{13}{16}\selectfont #1\endR}}
+\TeXXeTstate=1
+\hypersetup{pdftitle={UrduBot | Adapting Qwen2.5-0.5B for Urdu and English},pdfauthor={Abdullah Farooq and Huzaifa Ali Satti}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries URDUBOT\quad\mdseries Bilingual language modelling}
+\fancyhead[R]{\sffamily\small CS 417\quad / \quad Semester project}
+\fancyfoot[L]{\sffamily\small Farooq \& Satti\quad / \quad December 2026}
+\fancyfoot[R]{\sffamily\bfseries\thepage\quad / \quad 5}
+\renewcommand{\headrulewidth}{.55pt}
+\renewcommand{\footrulewidth}{.35pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{1.2em}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\tit}[2]{\noindent{\sffamily\bfseries\fontsize{17}{20}\selectfont #1\quad #2\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{4pt}{\sffamily\bfseries\fontsize{11.5}{13}\selectfont #1\par}\nopagebreak}
+\newcommand{\captext}[2]{\par\vspace{1pt}{\sffamily\fontsize{9.2}{11.2}\selectfont\textbf{#1}\enspace #2\par}}
+\newcommand{\graph}[4][1]{\par\noindent\makebox[\linewidth]{\includegraphics[width=#1\linewidth]{#2.pdf}}\par\vspace{-3pt}\captext{Figure #3.}{#4}}
+\newenvironment{half}{\begin{minipage}[t]{.478\linewidth}\setlength{\parskip}{4pt}\raggedright}{\end{minipage}}
+\newcommand{\twocol}[2]{\par\noindent\begin{half}#1\end{half}\hfill\begin{half}#2\end{half}\par}
+\newcommand{\ruleline}{\par\noindent\rule{\linewidth}{.5pt}\par}
+\newcommand{\headrow}{\sffamily\bfseries}
+\newcommand{\repo}{\href{https://github.com/Abdullah-Farooq-5/UrduBot}{github.com/Abdullah-Farooq-5/UrduBot}}
+\newcommand{\authors}{Abdullah Farooq (team lead)\qquad Huzaifa Ali Satti}
+\begin{document}
+\fontsize{10.8}{13.3}\selectfont
+{\sffamily\bfseries\fontsize{24}{26}\selectfont UrduBot\par}
+{\fontsize{18.5}{21}\selectfont Adapting Qwen2.5-0.5B for Urdu and English\par}
+\vspace{3pt}
+{\sffamily\small\authors\par}
+\ruleline
+\textbf{Abstract.} Can a half-billion-parameter assistant learn Urdu while retaining English? We trained low-rank adapters on an Urdu corpus with English replay, then taught the model to answer bilingual instructions. At a fixed budget, raising the Urdu share from 70\% to 80\% reduced Urdu perplexity by 0.8\% but increased English perplexity by 3.05\%. With identical instruction tuning, short continual pretraining raised a bilingual judge score by only 0.067 out of four. Our largest run reduced held-out Urdu perplexity from 16.59 to 5.11. After two supervised stages it achieved 25.40 chrF++ into Urdu and 35.26 into English on a news sample. The model still changed amounts, objects and relationships in everyday requests.
+\ruleline
+\twocol{
+\sub{1\quad Corpus and objective}
+We adapted the base Qwen2.5-0.5B model [1] for a local, single-turn assistant. We froze its 494 million parameters and trained low-rank updates [2]. A shared tokenizer let us compare the same text across checkpoints.
+
+Assignment 1 combined Urdu Wikipedia, FineWeb-2 Urdu and the UFAL corpus. We removed residual HTML and lines with decoding damage, normalized Unicode and hashed documents after cleaning. We dropped 15 training duplicates and one training copy of a test document. Exact hashes cannot detect paraphrases.
+}{
+\sub{Preserving the original splits}
+We encoded each document with Qwen's tokenizer and appended a single end-of-text token. Assignment 1 token IDs used a different vocabulary. Reusing them would have selected the wrong embeddings.
+
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Split & Documents & Tokens\\
+\midrule
+Training & 137,057 & 194,863,037\\
+Validation & 1,399 & 2,143,687\\
+Test & 1,399 & 2,235,283\\
+\bottomrule
+\end{tabular*}}
+\captext{Table 1.}{Cleaned Urdu corpus. We reserved both held-out splits before training.}
+}
+\vfill
+\sub{2\quad How much English replay should we keep?}
+We compared two mixtures at 1,024,000 input tokens each, with WikiText-2 raw for English. Both runs used seed 1337, 200 updates, 20 blocks of 256 tokens per update and a learning rate of $10^{-4}$. Rank-8 adapters with scale parameter $\alpha=16$ updated only query and value projections. We computed perplexity as the exponential of mean next-token cross-entropy on 128 fixed blocks per language. Lower values indicate better prediction.
+\vfill
+\graph{replay}{1}{Base perplexities were 17.99 in Urdu and 27.29 in English. At 70\% versus 80\% Urdu, final perplexity was 15.90 versus 15.77 in Urdu and 22.85 versus 23.54 in English. We kept 30\% English replay because the extra Urdu gain was small relative to the English cost. Perplexity measures next-token prediction.}
+\newpage
+\tit{3}{From next-token prediction to dialogue}
+\twocol{
+\sub{Continual pretraining (CPT)}
+We used WikiText-103 raw for replay. V3 used 1,000 updates on 10.24 million tokens. Full CPT used 194,863,037 Urdu and 83,521,536 English tokens across 27,186 updates. Each update processed 20 blocks of 512 tokens at approximately 70\% Urdu.
+
+We held out 65,536 tokens per language for validation. Both runs used these blocks. We screened exact block matches but could miss near duplicates.
+}{
+\sub{Parameter budget}
+For more capacity on T4 GPUs, we used rank 32 and $\alpha=64$ on all four attention and three feed-forward projections. This trained 17,596,416 parameters, or 3.44\% of the adapted model.
+
+We used AdamW with $\beta=(0.9,0.95)$, weight decay 0.01 and gradient clipping at 1.0. A 5\% warm-up preceded cosine decay to a tenth of the peak rate. CPT peaked at $8\times10^{-5}$. Full CPT resumed at update 16,920 on two GPUs.
+}
+\vfill
+\graph[.91]{cpt}{2}{Full CPT reduced Urdu perplexity from 16.59 to 5.11 and English from 15.82 to 11.59. Short CPT ended at 8.29 and 12.28 on the same blocks.}
+\vfill
+\twocol{
+\sub{Supervised fine-tuning (SFT)}
+We used a ChatML user turn followed by an assistant response. We masked user and padding tokens. To improve stopping, the first stage counted the assistant's final EOS token twice. We used its final update. For refinement we reset AdamW, used unit EOS weight and lowered the learning rate to limit drift.
+}{
+\sub{V6 optimization schedule}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Setting & First SFT & Refinement\\
+\midrule
+Rows & 43,535 & 43,387\\
+Epochs / batch & 2 / 32 & 1 / 24\\
+Peak rate & $10^{-4}$ & $4\times10^{-5}$\\
+Updates & 2,722 & 1,808\\
+\bottomrule
+\end{tabular*}}
+}
+\vfill
+\graph[.91]{sft}{3}{V6 validation uses 718 Urdu and 662 English examples in A, then 360 translation and 192 instruction examples in B. Only the training loss in A doubles EOS weight.}
+\newpage
+\tit{4}{Does pretraining improve instruction following?}
+\textbf{Controlled comparison.} We initialized one V3 adapter on Qwen Base and another from short CPT. Both saw the same 43,535 rows in the same order for two epochs, with identical masking, schedules, seeds and decoding. We compared both final checkpoints. We estimated 95\% intervals by resampling bilingual prompt pairs for the judge and documents for translation, with 10,000 paired draws.
+\vfill
+\twocol{
+\sub{What the model learned from}
+We paired Urdu and English before splitting examples, then trained on both directions. We checked script, length and digit consistency. These screens catch broken pairs but can miss a reversed negation.
+
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Training source & Rows\\
+\midrule
+Urdu Instruct & 20,006\\
+PIB Parallel & 8,642\\
+Amazon MASSIVE & 6,972\\
+Project-generated patterns & 4,246\\
+Dolly 15K & 3,477\\
+Aya & 192\\
+\midrule
+\textbf{Total} & \textbf{43,535}\\
+\bottomrule
+\end{tabular*}}
+\captext{Table 2.}{V3 training data, reused in V6. Targets comprise 23,050 Urdu and 20,485 English responses.}
+}{
+\sub{Evaluation protocol}
+The common set includes 30 bilingual pairs, with ten each for QA, summarization and translation. Each system answered 60 prompts. We used greedy decoding, a repetition penalty of 1.08 and a 160-token cap. We scored anonymous answers individually with Qwen3-4B-Instruct-2507 using reference answers, correctness, language and compliance.
+
+For independent translation evidence, we sampled one sentence from each of 100 NTREX-128 news documents [3]. English was the source language. We also reversed the pairs for Urdu-to-English evaluation. SacreBLEU 2.5.1 computed corpus chrF++ [4], a measure of character and word overlap. Higher scores indicate closer agreement with the reference. The two directions share content.
+}
+\vfill
+\sub{Benchmarks against both Qwen baselines}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{6}{c}{Judge rating out of 4} & \multicolumn{2}{c}{News chrF++}\\
+\cmidrule(lr){2-7}\cmidrule(l){8-9}
+Model & Urdu & English & QA & Summary & Transl. & Overall & EN to UR & UR to EN\\
+\midrule
+Qwen Base & 0.87 & 0.60 & 0.45 & 1.45 & 0.30 & 0.73 & 5.79 & 9.81\\
+Qwen Instruct & 0.70 & 1.93 & 1.70 & 1.95 & 0.30 & 1.32 & 8.42 & 18.80\\
+V3 direct SFT & 2.03 & 2.23 & 2.15 & 2.45 & 1.80 & 2.13 & 21.62 & 26.34\\
+V3 CPT + SFT & 1.90 & 2.50 & 2.65 & 2.50 & 1.45 & 2.20 & 22.72 & 27.47\\
+\midrule
+V4 & 2.03 & \textbf{2.80} & \textbf{2.80} & \textbf{2.60} & 1.85 & \textbf{2.42} & 23.82 & 32.42\\
+V5 & 1.90 & 2.27 & 2.25 & 2.30 & 1.70 & 2.08 & 21.19 & 33.06\\
+V6 & \textbf{2.17} & 2.53 & 2.55 & 2.35 & \textbf{2.15} & 2.35 & \textbf{25.40} & \textbf{35.26}\\
+\bottomrule
+\end{tabular*}}
+\captext{Table 3.}{The overall judge mean includes all three tasks. Language columns average 30 responses each. Task columns average 20 each. Only the two V3 rows isolate the addition of short CPT.}
+\vfill
+\twocol{
+\sub{A small, uncertain advantage}
+CPT won 10 comparisons, tied 42 and lost 8. The mean paired advantage was 0.067 out of four with a 95\% interval of $[-0.13,0.27]$. Direct SFT led on the 20 short translations, 1.80 versus 1.45. News gains also included zero in their intervals, $+1.10$ $[-0.02,2.26]$ into Urdu and $+1.13$ $[-0.54,2.84]$ into English.
+}{
+\sub{How the pilot shaped V3}
+V2 used 2,048 training examples. On its development prompts, 18 of 20 CPT + SFT translations scored zero despite improved response stopping. On the later common benchmark V2 scored 1.23 overall and 8.13 / 14.63 on news. We therefore increased parallel supervision.
+}
+\newpage
+\tit{5}{How the supervised data changed the result}
+\twocol{
+\sub{V4 added translation practice}
+We continued V3 CPT + SFT. LaBSE [5] screened 62,651 candidate pairs. We kept 9,608 from TED2020, 5,721 from OpenSubtitles, 1,631 from GlobalVoices and 1,040 from Tatoeba. Both directions plus 7,387 replay rows yielded 43,387 examples. We selected step 1,750 by mean validation loss. Urdu-to-English news gained 4.95 points over V3.
+
+\sub{V5 changed both stages}
+After full CPT we trained on 22,444 examples, including 10,738 translation and 4,000 programmatic reasoning rows. The set included 1,131 assistant-authored examples. We excluded the unfinished teacher drafts. The first epoch at step 936 beat the second on validation loss, 1.5766 versus 1.5821.
+}{
+\sub{V6 restored the V4 schedule}
+V5 fell behind V4 on five of six translation comparisons despite much lower CPT perplexity. To separate the supervised recipe from the CPT checkpoint, we reused the full CPT adapter with V3 instruction tuning and V4 refinement. We verified both ordered training plans, including the original 18,000 selected pairs.
+
+Translation development loss fell from 1.642 to 1.341 while instruction loss rose from 1.318 to 1.334. The equally weighted mean reached its minimum at step 1,808. Setup, both training stages and evaluation took 1 hour 42 minutes on two Kaggle T4 GPUs, excluding CPT.
+
+V6 and V4 differ in CPT duration, corpus filtering and learning-rate schedule. Their comparison cannot isolate the effect of token count.
+}
+\vfill
+{\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Sample & Direction & Pairs & V4 & V5 & V6 & V6 minus V4\\
+\midrule
+News & English to Urdu & 100 & 23.82 & 21.19 & \textbf{25.40} & $+1.58$\\
+News & Urdu to English & 100 & 32.42 & 33.06 & \textbf{35.26} & $+2.84$\\
+Everyday & English to Urdu & 10 & \textbf{35.30} & 20.06 & 33.09 & $-2.22$\\
+Everyday & Urdu to English & 10 & 41.31 & 37.78 & \textbf{45.58} & $+4.27$\\
+Extra probes & English to Urdu & 12 & 29.68 & 18.53 & \textbf{34.17} & $+4.49$\\
+Extra probes & Urdu to English & 12 & 40.99 & 40.51 & \textbf{46.78} & $+5.79$\\
+\bottomrule
+\end{tabular*}}
+\captext{Table 4.}{Corpus chrF++ by sample and direction. Differences use unrounded scores. The everyday set belongs to the common 60 prompts. The extra probes were introduced in V4.}
+\vfill
+\graph{effects}{4}{Paired differences from 10,000 bootstrap draws per set. Only the two news intervals exclude zero. Resampling sentences measures sampling variability within a run. It cannot estimate variability across training seeds.}
+\vfill
+\textbf{Model choice.} V6 led on five of six translation comparisons against V4 and all six against V5. Its news gains over V4 had 95\% intervals of $[0.17,3.01]$ into Urdu and $[1.02,4.81]$ into English. The small everyday samples leave substantial uncertainty. A separate translation specialist, NLLB-600M, scored 50.38 and 58.74 on the same news directions. We retain V6 for a bilingual demo while acknowledging that gap.
+\newpage
+\tit{6}{What the scores miss}
+\textbf{Faithfulness depends on the details.} The following examples come from the saved V6 predictions. One preserves the request, another changes the currency while retaining the number, and a third reverses an age relationship. The model produced each response without a lookup table or external translator.
+\vfill
+\sub{A request translated correctly}
+\ur{کیا آپ کلاس کے بعد مجھے نوٹس بھیج سکتے ہیں؟}\par
+\textbf{V6}\quad Can you send me notes after class?\\
+The timing, requested action and object survive the translation.
+\sub{A currency substitution}
+\ur{براہ کرم اضافی 80 روپے واپس کر دیں۔}\par
+\textbf{V6}\quad Please return an extra \$80.\\
+The request concerns 80 rupees. A digit-matching filter would accept this change of currency.
+\sub{A reversed age comparison}
+\ur{حسن کی عمر 14 سال ہے۔ ندا اس سے 3 سال بڑی ہے۔ ندا کی عمر کتنی ہے؟}\par
+\textbf{V6}\quad \ur{11 سال}\quad The model subtracted three. Nida is three years older than Hasan, so the answer is 17.
+\ruleline
+\twocol{
+\sub{Judging the judge}
+The judge passed five of six controls. It gave 2/4 to an unrelated Urdu summary about a cancelled flight when the passage described a power outage interrupting a game. Automatic grades therefore need human review.
+
+On the common 60 prompts V6 beat V4 ten times, tied 37 times and lost 13 times. The mean difference was $-0.067$ with a paired 95\% interval of $[-0.30,0.18]$. On the 32 extra probes V6 averaged 2.00 against 1.91 for both V4 and V5. No V6 response hit the 160-token limit. Stopping correctly did not guarantee a correct answer.
+}{
+\sub{Conclusions and limitations}
+A higher Urdu fraction slightly improved Urdu prediction at a relative English cost. English still improved over the base on the replay samples. This cannot establish retention across all English tasks. The V3 comparison found no decisive instruction-following advantage from CPT alone.
+
+We chose V6 for translation and retained V4 for comparison in Streamlit. We reused diagnostics during development and ran one training seed. The next evaluation should use newly authored prompts and independent bilingual reviewers, with separate checks for units, negation, factuality and named entities.
+}
+\vfill
+\sub{Reproducibility}
+The \href{https://github.com/Abdullah-Farooq-5/UrduBot}{\textbf{UrduBot repository}} contains the data builders, executed experiment notebooks and Streamlit application. Notebook 01 tests replay, 03 compares matched SFT runs, 06 trains full CPT and 08 reproduces the final supervised recipe. Private source text and weights are excluded. The application treats each prompt independently.
+\vfill
+\sub{References}
+{\fontsize{9.4}{11.5}\selectfont
+{}[1] Qwen et al. (2024). \href{https://arxiv.org/abs/2412.15115}{\textit{Qwen2.5 Technical Report.} arXiv:2412.15115.}\\
+{}[2] Hu et al. (2022). \href{https://arxiv.org/abs/2106.09685}{\textit{LoRA: Low-Rank Adaptation of Large Language Models.} ICLR.}\\
+{}[3] Federmann, Kocmi and Xin (2022). \href{https://github.com/MicrosoftTranslator/NTREX}{\textit{NTREX-128.} Microsoft Translator, news test references.}\\
+{}[4] Popović (2017). \href{https://aclanthology.org/W17-4770/}{\textit{chrF++: words helping character n-grams.} WMT, 612--618.}\\
+{}[5] Feng et al. (2022). \href{https://arxiv.org/abs/2007.01852}{\textit{Language-agnostic BERT Sentence Embedding.} ACL.}\par}
+\end{document}

@@ -543,16 +543,106 @@ def curate(tok):
     print("Combined candidates",len(rows),path)
 
 
+def sft_bundle(tok):
+    """Freeze V5 training rows and keep validation and previous benchmark answers separate."""
+    from io import BytesIO
+    from zipfile import ZipInfo, ZIP_DEFLATED
+    from qwen import MODEL, REVISION
+
+    digest = "83d853dcb40187166a2d65b9659d46858ee740a5c040ff568df6af37ad6049bb"
+    raw = (OUT/f"v5-curated-{digest[:12]}.jsonl").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("Expected the reviewed V5 candidate export")
+    train = list(map(json.loads, raw.splitlines()))
+    with ZipFile(ROOT/"data/v4/urdubot-v4.zip") as z:
+        pairs, check, replay, test = [json.loads(z.read(n+".json")) for n in ("dev","check","replay","test")]
+    with ZipFile(ROOT/"runs/sft/urdubot-v4-results.zip") as z:
+        extra = [r for r in json.loads(z.read("blind.json")) if r["id"].startswith("fresh-")]
+        test += [{k:r[k] for k in ("id","prompt","reference","task","lang")} for r in extra]
+        v4 = json.loads(z.read("outputs.json"))["v4"]
+    old = {"v4":v4}
+    with ZipFile(ROOT/"runs/sft/urdubot-v3-results.zip") as z:
+        for name in ("base","instruct","direct_sft","cpt_sft"):
+            answers = json.loads(z.read(name+".json"))["answers"]
+            old[name] = {i:a["text"] for i,a in answers.items()}
+    common = {q["id"] for q in test if not q["id"].startswith("fresh-")}
+    assert len(test)==292 and len(common)==260 and set(v4)=={q["id"] for q in test}
+    assert all(set(old[name])==common for name in old if name!="v4")
+
+    dev = []
+    for _,_,en,ur in pairs:
+        dev.append(["translation","ur","اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\n"+en,ur])
+        dev.append(["translation","en","Translate into English. Return only the translation.\n\n"+ur,en])
+    dev += [["instruction",lang,q,a] for q,a,lang,_ in check]
+    assert len(dev)==552
+    blocked = heldout()
+    read_v3(tok,blocked)
+    seen = set()
+    for r in train:
+        q = r["prompt"]
+        if norm(q) in seen or norm(q) in blocked or norm(q.split("\n\n")[-1]) in blocked:
+            raise ValueError(f"Duplicate or held-out training prompt {r['id']}")
+        if r["task"]=="translation" and norm(r["answer"]) in blocked:
+            raise ValueError("Held-out translation target")
+        seen.add(norm(q))
+    # Add V4's public Urdu instructions to balance the new English replay and arithmetic.
+    # Skip practice and template rows. No new teacher calls or random validation split.
+    previous = len(train)
+    for q,a,lang,source in replay:
+        if lang!="ur" or source not in ("aya","traversaal"):
+            continue
+        if (norm(q) in seen or norm(q) in blocked or norm(q.split("\n\n")[-1]) in blocked
+                or norm(a) in blocked or norm(a)==norm(q) or not safe(q+a)
+                or not language_ok(q,"ur") or not language_ok(a,"ur")
+                or len(q.split())<3 or len(a.split())<2):
+            continue
+        seen.add(norm(q))
+        train.append(row("ur_instruction",q,a,lang,source,"v4-"+uid(q)))
+    assert len({r["id"] for r in train})==len(train)
+    # Same ChatML prefix, assistant mask and native EOS as the demo.
+    def encode(q,a):
+        if "<|" in q+a or not q.strip() or not a.strip():
+            raise ValueError("Unsafe delimiter or empty text")
+        prefix = f"<|im_start|>user\n{q}<|im_end|>\n<|im_start|>assistant\n"
+        x = tok.encode(prefix,add_special_tokens=False).ids
+        y = tok.encode(a,add_special_tokens=False).ids+[151643]
+        if len(x)+len(y)>512 or 151643 in x+y[:-1]:
+            raise ValueError("Invalid sequence or training example above the context limit")
+        return [x+y,len(x)]
+
+    train_ids = [encode(r["prompt"],r["answer"]) for r in train]
+    dev_ids = [[kind,lang,*encode(q,a)] for kind,lang,q,a in dev]
+    files = {"v5-train.jsonl":jsonl(train_ids),"v5-dev.json":packed(dev_ids),
+             "v5-benchmark.json":packed(dict(cases=test,baselines=old))}
+    info = dict(base=MODEL,revision=REVISION,curated=digest,curated_count=previous,
+                ur_replay=len(train)-previous,n=len(train),
+                cpt_manifest="4e53c584b818ebf6feb3e9dea41a69f115904286846c5d30b567b016a8c96ac2",
+                tasks=dict(Counter(r["task"] for r in train)),sources=dict(Counter(r["source"] for r in train)),
+                tokens=sum(len(x) for x,_ in train_ids),targets=sum(len(x)-s for x,s in train_ids),
+                hashes={n:hashlib.sha256(b).hexdigest() for n,b in files.items()})
+    files["v5-sft.json"]=packed(info)
+    buf=BytesIO()
+    with ZipFile(buf,"w") as z:
+        for name,data in files.items():
+            z.writestr(ZipInfo(name),data,compress_type=ZIP_DEFLATED)
+    save(OUT/"v5-sft.zip",buf.getvalue())
+    print(info)
+    print("Manifest",hashlib.sha256(files["v5-sft.json"]).hexdigest(),"ZIP bytes",buf.tell())
+
+
 if __name__ == "__main__":
     from qwen import load
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--sft", action="store_true", help="Build the private input for 07_v5_sft.ipynb.")
     modes.add_argument("--curate", action="store_true", help="Build the offline assistant-authored alternative.")
     modes.add_argument("--merge",type=Path,help="Screen partial or complete qwen-v5.jsonl and combine with the local base.")
     args = parser.parse_args()
     OUT.mkdir(parents=True,exist_ok=True)
     _,tokenizer = load()
-    if args.curate:
+    if args.sft:
+        sft_bundle(tokenizer)
+    elif args.curate:
         curate(tokenizer)
     elif args.merge:
         merge(args.merge,tokenizer)

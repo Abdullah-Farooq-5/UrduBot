@@ -12,6 +12,11 @@ REV = "060db6499f32faf8b98477b0a26969ef7d8b9987"
 ARCHIVES = ROOT / "runs" / "sft"
 V4 = ARCHIVES / "urdubot-v4-results.zip"
 V4_SHA = "dcd6d7186ce7003be12b149314ac51544d277ed4f63b26528aac728853520fed"
+V5 = ARCHIVES / "urdubot-v5-results.zip"
+V5_SHA = "060aa7a8894c67a38a031f285afde77cb63d8851886fb2420dd921f4de10ee7b"
+V6 = ARCHIVES / "urdubot-v6-results.zip"
+V6_SHA = "0912d250c99c5470e1f19e9505ebc8e00b0829aa070e63df1a3954cd0c71694c"
+ADAPTER_HASHES = {"v4": V4_SHA, "v5": V5_SHA, "v6": V6_SHA}
 LABELS = {"cpt_sft": "CPT + SFT", "direct_sft": "Direct SFT"}
 
 st.set_page_config(page_title="UrduBot", page_icon="✦", layout="centered")
@@ -58,20 +63,20 @@ def load_model(path, modified, arm):
     with zipfile.ZipFile(path) as archive:
         modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
         shape = (32, 64)
-        if arm == "v4":
+        if arm in ADAPTER_HASHES:
             training = json.loads(archive.read("training.json"))
             cfg = json.loads(archive.read("adapter/adapter_config.json"))
             if (
                 training["base"] != BASE or training["revision"] != REV
-                or training["run"]["tag"] != "v4"
+                or training["run"]["tag"] != arm
                 or cfg["base_model_name_or_path"] != BASE
                 or (cfg["r"], cfg["lora_alpha"]) != shape
                 or set(cfg["target_modules"]) != set(modules)
             ):
-                raise ValueError("Incompatible V4 adapter")
+                raise ValueError(f"Incompatible {arm.upper()} adapter")
             data = archive.read("adapter/adapter_model.safetensors")
-            expected = V4_SHA
-            run = {"settings": {"experiment": "v4"}, "repetition_penalty": 1.08}
+            expected = ADAPTER_HASHES[arm]
+            run = {"settings": {"experiment": arm}, "repetition_penalty": 1.08}
         else:
             run = json.loads(archive.read("run.json"))
             cfg = run["settings"]
@@ -122,7 +127,7 @@ def answer(text, arm, path):
         model.device
     )
     length = batch.input_ids.shape[1]
-    limit = 512 if run["settings"].get("experiment") in ("v3", "v4") else 384
+    limit = 512 if run["settings"].get("experiment") in ("v3", *ADAPTER_HASHES) else 384
     cap = 160 if limit == 512 else 128
     if length > limit:
         raise ValueError(f"Shorten your question to fit the {limit}-token demo input limit.")
@@ -153,14 +158,18 @@ def show(role, text, limited=False):
 def main():
     previous = previous_archive()
     options = {}
+    if V6.is_file():
+        options["v6"] = ("V6 · Full CPT + two-stage SFT", V6)
     if V4.is_file():
         options["v4"] = ("V4 · Everyday translation", V4)
+    if V5.is_file():
+        options["v5"] = ("V5 · Full CPT + SFT", V5)
     if previous:
         version = "V3" if "-v3-" in previous.name else "V2" if "-v2-" in previous.name else "Pilot"
         for key, label in LABELS.items():
             options[key] = (f"{version} · {label}", previous)
     if not options:
-        st.info("Place urdubot-v4-results.zip or urdubot-v3-results.zip in runs/sft/ to enable inference.")
+        st.info("Place a V3, V4, V5 or V6 results ZIP in runs/sft/ to enable inference.")
         return
     left, right = st.columns([3, 1], vertical_alignment="bottom")
     arm = left.selectbox("Model", list(options), format_func=lambda key: options[key][0])

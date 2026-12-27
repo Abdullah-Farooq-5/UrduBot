@@ -3,6 +3,7 @@
 from pathlib import Path
 import json
 import zipfile
+from threading import Lock
 
 import streamlit as st
 
@@ -15,8 +16,11 @@ V4_SHA = "dcd6d7186ce7003be12b149314ac51544d277ed4f63b26528aac728853520fed"
 V5 = ARCHIVES / "urdubot-v5-results.zip"
 V5_SHA = "060aa7a8894c67a38a031f285afde77cb63d8851886fb2420dd921f4de10ee7b"
 V6 = ARCHIVES / "urdubot-v6-results.zip"
+V6_HUB_REV = "e053b1a21e09c0147163dbba6ab649addc53e399"
 V6_SHA = "0912d250c99c5470e1f19e9505ebc8e00b0829aa070e63df1a3954cd0c71694c"
-ADAPTER_HASHES = {"v4": V4_SHA, "v5": V5_SHA, "v6": V6_SHA}
+DIRECT = ARCHIVES / "urdubot-v6-direct-results.zip"
+DIRECT_SHA = "4f884e2337753b23e531500af39644b380503f6af2145777728ce68f07166c43"
+ADAPTER_HASHES = {"v4": V4_SHA, "v5": V5_SHA, "v6": V6_SHA, "v6_direct": DIRECT_SHA}
 LABELS = {"cpt_sft": "CPT + SFT", "direct_sft": "Direct SFT"}
 
 st.set_page_config(page_title="UrduBot", page_icon="✦", layout="centered")
@@ -52,46 +56,61 @@ def previous_archive():
     return None
 
 
-@st.cache_resource(max_entries=1, show_spinner="Loading Qwen and the selected adapter…")
-def load_model(path, modified, arm):
+def read_adapter(path, arm):
     import hashlib
-    import torch
-    from peft import LoraConfig, get_peft_model, set_peft_model_state_dict, get_peft_model_state_dict
     from safetensors.torch import load
+
+    modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+    shape = (32, 64)
+    if arm == "v6" and not path.is_file():
+        from huggingface_hub import hf_hub_download
+
+        artifact = hf_hub_download(
+            "doooodaaaahhhh/UrduBot-V6", "adapter_model.safetensors", revision=V6_HUB_REV, token=False
+        )
+        data = Path(artifact).read_bytes()
+        expected = V6_SHA
+        run = {"settings": {"experiment": arm}, "repetition_penalty": 1.08}
+    else:
+        with zipfile.ZipFile(path) as archive:
+            if arm in ADAPTER_HASHES:
+                training = json.loads(archive.read("training.json"))
+                cfg = json.loads(archive.read("adapter/adapter_config.json"))
+                if (
+                    training["base"] != BASE or training["revision"] != REV
+                    or training["run"]["tag"] != arm
+                    or cfg["base_model_name_or_path"] != BASE
+                    or (cfg["r"], cfg["lora_alpha"]) != shape
+                    or set(cfg["target_modules"]) != set(modules)
+                ):
+                    raise ValueError(f"Incompatible {arm.upper()} adapter")
+                data = archive.read("adapter/adapter_model.safetensors")
+                expected = ADAPTER_HASHES[arm]
+                run = {"settings": {"experiment": arm}, "repetition_penalty": 1.08}
+            else:
+                run = json.loads(archive.read("run.json"))
+                cfg = run["settings"]
+                if cfg.get("experiment") != "v3":
+                    modules, shape = ["q_proj", "v_proj"], (8, 16)
+                if (
+                    (cfg["model"], cfg["revision"]) != (BASE, REV)
+                    or (cfg["rank"], cfg["alpha"]) != shape
+                    or cfg.get("modules", modules) != modules
+                ):
+                    raise ValueError("Incompatible adapter configuration")
+                expected = json.loads(archive.read(arm + ".json"))["spec"]["adapter"]
+                data = archive.read(arm + "/adapter/adapter_model.safetensors")
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("The adapter checksum does not match this run.")
+    return load(data), (tuple(modules), shape), run
+
+
+def build_model(spec):
+    import torch
+    from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    with zipfile.ZipFile(path) as archive:
-        modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-        shape = (32, 64)
-        if arm in ADAPTER_HASHES:
-            training = json.loads(archive.read("training.json"))
-            cfg = json.loads(archive.read("adapter/adapter_config.json"))
-            if (
-                training["base"] != BASE or training["revision"] != REV
-                or training["run"]["tag"] != arm
-                or cfg["base_model_name_or_path"] != BASE
-                or (cfg["r"], cfg["lora_alpha"]) != shape
-                or set(cfg["target_modules"]) != set(modules)
-            ):
-                raise ValueError(f"Incompatible {arm.upper()} adapter")
-            data = archive.read("adapter/adapter_model.safetensors")
-            expected = ADAPTER_HASHES[arm]
-            run = {"settings": {"experiment": arm}, "repetition_penalty": 1.08}
-        else:
-            run = json.loads(archive.read("run.json"))
-            cfg = run["settings"]
-            if cfg.get("experiment") != "v3":
-                modules, shape = ["q_proj", "v_proj"], (8, 16)
-            if (
-                (cfg["model"], cfg["revision"]) != (BASE, REV)
-                or (cfg["rank"], cfg["alpha"]) != shape
-                or cfg.get("modules", modules) != modules
-            ):
-                raise ValueError("Incompatible adapter configuration")
-            expected = json.loads(archive.read(arm + ".json"))["spec"]["adapter"]
-            data = archive.read(arm + "/adapter/adapter_model.safetensors")
-        if hashlib.sha256(data).hexdigest() != expected:
-            raise ValueError("The adapter checksum does not match this run.")
+    modules, shape = spec
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
     tok = AutoTokenizer.from_pretrained(BASE, revision=REV)
@@ -104,24 +123,66 @@ def load_model(path, modified, arm):
             task_type="CAUSAL_LM",
             r=shape[0],
             lora_alpha=shape[1],
-            target_modules=modules,
+            target_modules=list(modules),
             lora_dropout=0.0,
             bias="none",
             inference_mode=True,
         ),
     )
-    weights = load(data)
-    if set(weights) != set(get_peft_model_state_dict(model)):
-        raise ValueError("Incomplete adapter")
-    set_peft_model_state_dict(model, weights)
-    model.eval().to(device)
-    return model, tok, run
+    return model.eval().to(device), tok
+
+
+class DemoRuntime:
+    """One base model per server, with a single replaceable LoRA adapter."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.active = self.spec = self.model = self.tok = self.run = None
+
+    def select(self, path, arm):
+        from peft import get_peft_model_state_dict, set_peft_model_state_dict
+
+        key = (path, path.stat().st_mtime_ns if path.is_file() else V6_HUB_REV, arm)
+        if key == self.active:
+            return
+        weights, spec, run = read_adapter(path, arm)
+        if spec != self.spec:
+            # Older pilot adapters have a different rank and target modules.
+            if self.model is not None:
+                import gc
+
+                self.model = self.tok = self.spec = self.active = None
+                gc.collect()
+            self.model, self.tok = build_model(spec)
+            self.spec = spec
+        current = get_peft_model_state_dict(self.model)
+        if weights.keys() != current.keys() or any(
+            weights[k].shape != current[k].shape for k in current
+        ):
+            raise ValueError("Incomplete or incompatible adapter")
+        # Never serve a partially updated adapter if copying the weights fails.
+        self.active = None
+        set_peft_model_state_dict(self.model, weights)
+        self.run = run
+        self.active = key
+
+
+@st.cache_resource(show_spinner=False)
+def shared_runtime():
+    return DemoRuntime()
 
 
 def answer(text, arm, path):
+    runtime = shared_runtime()
+    # Streamlit shares the model across tabs. Keep one adapter active for the entire reply.
+    with runtime.lock:
+        runtime.select(path, arm)
+        return generate(text, runtime.model, runtime.tok, runtime.run)
+
+
+def generate(text, model, tok, run):
     import torch
 
-    model, tok, run = load_model(str(path), path.stat().st_mtime_ns, arm)
     prefix = f"<|im_start|>user\n{text}<|im_end|>\n<|im_start|>assistant\n"
     batch = tok(prefix, return_tensors="pt", add_special_tokens=False, return_token_type_ids=False).to(
         model.device
@@ -157,29 +218,32 @@ def show(role, text, limited=False):
 
 def main():
     previous = previous_archive()
-    options = {}
-    if V6.is_file():
-        options["v6"] = ("V6 · Full CPT + two-stage SFT", V6)
+    options = {"v6": ("V6 · Full CPT + two-stage SFT", V6)}
+    if DIRECT.is_file():
+        options["v6_direct"] = ("V6 Direct · Two-stage SFT without CPT", DIRECT)
     if V4.is_file():
-        options["v4"] = ("V4 · Everyday translation", V4)
+        options["v4"] = ("V4 · Short CPT + two-stage SFT", V4)
     if V5.is_file():
         options["v5"] = ("V5 · Full CPT + SFT", V5)
     if previous:
         version = "V3" if "-v3-" in previous.name else "V2" if "-v2-" in previous.name else "Pilot"
         for key, label in LABELS.items():
             options[key] = (f"{version} · {label}", previous)
-    if not options:
-        st.info("Place a V3, V4, V5 or V6 results ZIP in runs/sft/ to enable inference.")
-        return
     left, right = st.columns([3, 1], vertical_alignment="bottom")
     arm = left.selectbox("Model", list(options), format_func=lambda key: options[key][0])
     path = options[arm][1]
-    st.caption("Selected archive · " + path.name)
+    st.caption({
+        "v6": "278M pretraining tokens · Two supervised stages",
+        "v6_direct": "No additional pretraining · Same two supervised stages",
+        "v4": "10.24M pretraining tokens · Same two supervised stages",
+    }.get(arm, "Selected archive · " + path.name))
     if right.button("Clear chat", use_container_width=True):
         st.session_state.messages = []
     if st.session_state.get("arm") != arm:
         st.session_state.arm = arm
         st.session_state.messages = []
+    if arm == "v6" and not path.is_file():
+        st.caption("The first question downloads V6 and its base model from Hugging Face.")
     if path.name == "pilot.zip":
         st.warning("Pilot checkpoint · Responses often repeat or switch languages.")
     st.caption(
@@ -191,9 +255,9 @@ def main():
     if not st.session_state.messages:
         st.write("Try a prompt")
         for suggestion in [
-            "پانی کی تین حالتیں کون سی ہیں؟",
-            "Translate into English. Return only the translation.\n\nآج موسم خوشگوار ہے۔",
-            "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nPlease leave the bag at the reception desk.",
+            "کینیا کس براعظم میں واقع ہے؟",
+            "Translate into English. Return only the translation.\n\nکیا آپ کلاس کے بعد مجھے نوٹس بھیج سکتے ہیں؟",
+            "اردو میں ترجمہ کریں۔ صرف ترجمہ لکھیں۔\n\nPlease refund the extra 80 rupees.",
             "Summarize in one sentence. The library closed for renovations in March. It reopened in May with a new reading room.",
         ]:
             if st.button(suggestion, use_container_width=True):
@@ -207,8 +271,11 @@ def main():
     try:
         with st.spinner("Generating…"):
             response, limited = answer(text.strip(), arm, path)
-    except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile) as exc:
-        st.error(str(exc))
+    except (MemoryError, OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile) as exc:
+        if isinstance(exc, MemoryError) or getattr(exc, "winerror", None) == 1455 or "os error 1455" in str(exc):
+            st.error("Windows ran out of available memory. Close other model sessions and retry.")
+        else:
+            st.error(str(exc))
         return
     response = response or "No text was generated."
     st.session_state.messages.extend([("user", text, False), ("assistant", response, limited)])

@@ -2,9 +2,11 @@
 
 **How much does Urdu pretraining help a small bilingual assistant?** We adapted [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B) with LoRA on T4 GPUs, then tested English retention, instruction following and translation in both directions.
 
-[Hugging Face model](https://huggingface.co/doooodaaaahhhh/UrduBot-V6) · [Technical report](report/UrduBot.pdf) · [LaTeX source](report/main.tex) · [Experiment guide](docs/experiments.md) · [Streamlit app](app.py) · [Final training run](08_v6.ipynb)
+[Public demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot) · [Hugging Face model](https://huggingface.co/doooodaaaahhhh/UrduBot-V6) · [Technical report](report/UrduBot.pdf) · [LaTeX source](report/main.tex) · [Experiment guide](docs/experiments.md) · [Streamlit app](app.py) · [Final training run](08_v6.ipynb)
 
 ## Try UrduBot V6
+
+Compare saved Kaggle responses instantly in the [public demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot). Live V6 inference runs on your device and downloads about 1.06 GB of model weights. Use the local Streamlit app to run both variants.
 
 The [model card](https://huggingface.co/doooodaaaahhhh/UrduBot-V6#try-it) includes a runnable Python example for CPU or CUDA. Load the 70.4 MB LoRA adapter with the original Qwen2.5-0.5B base checkpoint. The example downloads both from Hugging Face. It works without the private training files or a Kaggle results ZIP.
 
@@ -18,12 +20,14 @@ The [model card](https://huggingface.co/doooodaaaahhhh/UrduBot-V6#try-it) includ
 | V3 CPT + SFT | 22.72 | 27.47 | 2.20 |
 | V4 | 23.82 | 32.42 | **2.42** |
 | V5 | 21.19 | 33.06 | 2.08 |
+| V6 Direct | 24.12 | 29.30 | 2.40 |
 | **V6** | **25.40** | **35.26** | 2.35 |
 
 News scores are corpus chrF++ on 100 NTREX sentences per direction. The judge evaluated 60 prompts and passed five of six controls. Its ratings are exploratory. [Read the failure cases and uncertainty estimates](docs/experiments.md#v6-results).
 
 - **English replay.** At the same token budget, increasing Urdu from 70% to 80% reduced Urdu perplexity by 0.8% but raised English perplexity by 3.05%. We kept 30% English.
-- **Controlled comparison.** With identical supervised fine-tuning (SFT), continual pretraining (CPT) won 10 times, tied 42 times and lost 8 times. The mean judge advantage was inconclusive.
+- **V3 comparison.** With identical supervised fine-tuning (SFT), continual pretraining (CPT) won 10 times, tied 42 times and lost 8 times. The mean judge advantage was inconclusive.
+- **V6 versus V6 Direct.** With the same two supervised stages, V6 gained 1.28 chrF++ points on English-to-Urdu news and 5.96 in the other direction. The judge comparison was inconclusive with 10 wins, 37 ties and 13 losses for V6.
 - **Translation.** V6 combines full CPT with the same two supervised stages as V4. It improved on V4 in five of six translation comparisons. A V6 response still changed 80 rupees into 80 dollars.
 
 [View the paired translation intervals (PDF)](report/effects.pdf)
@@ -40,15 +44,20 @@ News scores are corpus chrF++ on 100 NTREX sentences per direction. The judge ev
 | [06 · Full CPT](06_cpt.ipynb) | 278M tokens with distributed recovery | Kaggle, resumed at 16,920 |
 | [07 · V5](07_v5_sft.ipynb) | Alternative instruction mixture | Kaggle, two T4s |
 | [08 · V6](08_v6.ipynb) | Two-stage SFT, generation and evaluation | Kaggle, two T4s |
+| [09 · V6 Direct](09_v6_direct_sft.ipynb) | Same two SFT stages without CPT | Kaggle, two T4s |
 
 The notebooks preserve run metrics, checkpoints logged during training and available plots. We removed transient widgets, upload controls and installation noise. For a fresh run, follow the setup notes in each notebook. The [experiment guide](docs/experiments.md) covers data sources, preprocessing, private input bundles, recovery and evaluation.
 
+## Streamlit Community Cloud
+
+Select `cloud/streamlit_app.py` on the `main` branch and Python 3.13. Community Cloud uses [cloud/requirements.txt](cloud/requirements.txt). This entry point embeds the public Hugging Face Space. Recorded comparisons load immediately. Live inference downloads V6 into the visitor’s browser on request. No model weights or API keys are needed on the Streamlit server.
+
 ## Local demo
 
-The [demo setup](docs/experiments.md#7-local-streamlit-demo) uses a separate environment from preprocessing. Place a verified adapter results archive in `runs/sft/`. The app selects V6 when available and supports switching models. It runs on CPU or CUDA and handles one prompt at a time.
+The [demo setup](docs/experiments.md#7-local-streamlit-demo) uses a separate environment from preprocessing. The first prompt downloads V6 from Hugging Face if the local archive is missing. Add verified results ZIPs in `runs/sft/` for model switching. It runs on CPU or CUDA and handles one prompt at a time. The local app shares one Qwen model and swaps the selected LoRA weights between requests.
 
-The repository excludes raw course data, reversible token IDs, model weights and recovery archives. Reproducing training requires the corresponding private inputs. The local Streamlit comparison app reads results archives, while the public Hugging Face example loads the adapter directly.
+The repository excludes raw course data, reversible token IDs, model weights and recovery archives. Reproducing training requires the corresponding private inputs.
 
 ## Report
 
-Compile [main.tex](report/main.tex) with XeLaTeX alongside the four vector figures in [report/](report/). The report covers the replay ablation, matched SFT experiment, validation curves, statistical intervals and bilingual errors.
+Compile [main.tex](report/main.tex) with XeLaTeX alongside the five vector figures in [report/](report/). The report covers the replay ablation, matched SFT experiment, validation curves, statistical intervals and bilingual errors.

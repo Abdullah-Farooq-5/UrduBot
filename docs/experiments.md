@@ -286,7 +286,11 @@ python -m venv runs\demo-env
 .\runs\demo-env\Scripts\python.exe -m streamlit run app.py --server.address localhost
 ```
 
-The app loads the selected adapter directly from its private results archive. Place `urdubot-v6-results.zip` in `runs/sft/` for the default translation demo. Add the V4 and V5 archives to compare training choices. The app also offers both V3 paths, falling back to V2 or pilot archives if V3 is unavailable. The V4, V5 and V6 adapter hashes are pinned in `app.py`. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.
+The app loads V6 from Hugging Face on the first prompt unless `runs/sft/urdubot-v6-results.zip` is available. Add the V6 Direct, V4 and V5 archives to compare training choices. The app also offers both V3 paths, falling back to V2 or pilot archives if V3 is unavailable. The V4, V5, V6 and V6 Direct adapter hashes are pinned in `app.py`. The first question downloads the pinned base weights. CPU inference uses float32. A CUDA GPU uses float16. Each prompt is independent, and changing the training path clears the conversation.
+
+For a live comparison, select V6, run the first Urdu example, switch to V6 Direct and run the same example again. The server serializes generation across tabs and swaps the LoRA weights on the shared model. With a cached base model and local archives, set `$env:HF_HUB_OFFLINE="1"` in PowerShell before launch to run offline.
+
+For Community Cloud, use [cloud/streamlit_app.py](../cloud/streamlit_app.py). It embeds the browser-based Hugging Face Space. Its comparison examples are recorded, and only V6 runs live. Use the root `app.py` for live model switching.
 
 ## 8. V5 dataset curation and teacher pilot
 
@@ -436,3 +440,20 @@ On the 60 shared prompts V6 averaged 2.35/4, V4 averaged 2.42 and V5 averaged 2.
 **Meaning still needs human review.** V6 correctly translated “کیا آپ کلاس کے بعد مجھے نوٹس بھیج سکتے ہیں؟” as “Can you send me notes after class?” On another prompt it changed a refund of 80 rupees to $80. Check amounts, currency, dates and names before relying on a translation.
 
 Private results archive SHA-256 `8703633bc9cd1da68b01e2e21fbb03b828003b64f32f3fe2610a4a4b2ca8539f`.
+
+## 12. V6 Direct · Two supervised stages without CPT
+
+Run `python scripts/prepare_v6_direct.py` with the local V3 and V6 artifacts from sections 5 and 11. Attach `data/v6/urdubot-v6-direct.zip` privately to [notebook 09](../09_v6_direct_sft.ipynb) on Kaggle with internet and two T4s. Keep the returned `urdubot-v6-direct-results.zip` in `runs/sft/` for the local app. The recorded session took 35 minutes including evaluation.
+
+Direct reused V3's 2,722-step direct SFT adapter. It then ran the same 1,808 updates on the same ordered 43,387 examples as V6. The validation rule retained update 1,750 for Direct and 1,808 for V6. First-stage SFT used one T4 for Direct and two for V6. We have one run per path.
+
+| NTREX news | Direct | V6 | V6 minus Direct, 95% paired interval |
+|---|---:|---:|---:|
+| English → Urdu | 24.12 | 25.40 | +1.28 [0.07, 2.51] |
+| Urdu → English | 29.30 | 35.26 | +5.96 [4.14, 7.88] |
+
+Across the six translation tests, V6 led on five. Direct led by 2.14 points on ten everyday Urdu-to-English sentences. On 60 shared prompts, the judge gave Direct 2.40/4 and V6 2.35/4. V6 won 10, tied 37 and lost 13. The paired mean difference of −0.05 had a 95% interval of [−0.30, +0.22]. The news translation gains did not establish better overall instruction following.
+
+The [public demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot) shows selected saved comparisons and runs V6 in the browser. To switch live models, follow [section 7](#7-local-streamlit-demo).
+
+Private results archive SHA-256 `260d5146ef888d9047cdf3a1632d570581c322851a348ce91e95940ec9c27ae9`.

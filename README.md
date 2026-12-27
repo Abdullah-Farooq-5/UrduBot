@@ -2,7 +2,11 @@
 
 **How much does Urdu pretraining help a small bilingual assistant?** We adapted [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B) with LoRA on T4 GPUs, then tested English retention, instruction following and translation in both directions.
 
-[Technical report](report/UrduBot.pdf) · [LaTeX source](report/main.tex) · [Experiment guide](docs/experiments.md) · [Streamlit app](app.py) · [Final training run](08_v6.ipynb)
+[Hugging Face model](https://huggingface.co/doooodaaaahhhh/UrduBot-V6) · [Technical report](report/UrduBot.pdf) · [LaTeX source](report/main.tex) · [Experiment guide](docs/experiments.md) · [Streamlit app](app.py) · [Final training run](08_v6.ipynb)
+
+## Try UrduBot V6
+
+The [model card](https://huggingface.co/doooodaaaahhhh/UrduBot-V6#try-it) includes a runnable Python example for CPU or CUDA. Load the 70.4 MB LoRA adapter with the original Qwen2.5-0.5B base checkpoint. The example downloads both from Hugging Face. It works without the private training files or a Kaggle results ZIP.
 
 ## Results
 
@@ -43,7 +47,7 @@ The notebooks preserve run metrics, checkpoints logged during training and avail
 
 The [demo setup](docs/experiments.md#7-local-streamlit-demo) uses a separate environment from preprocessing. Place a verified adapter results archive in `runs/sft/`. The app selects V6 when available and supports switching models. It runs on CPU or CUDA and handles one prompt at a time.
 
-The repository excludes raw course data, reversible token IDs, model weights and recovery archives. A fresh clone requires the corresponding private inputs to reproduce training or run inference. The executed notebooks can be read without those files.
+The repository excludes raw course data, reversible token IDs, model weights and recovery archives. Reproducing training requires the corresponding private inputs. The local Streamlit comparison app reads results archives, while the public Hugging Face example loads the adapter directly.
 
 ## Report
 

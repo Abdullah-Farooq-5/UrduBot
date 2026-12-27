@@ -454,6 +454,6 @@ Direct reused V3's 2,722-step direct SFT adapter. It then ran the same 1,808 upd
 
 Across the six translation tests, V6 led on five. Direct led by 2.14 points on ten everyday Urdu-to-English sentences. On 60 shared prompts, the judge gave Direct 2.40/4 and V6 2.35/4. V6 won 10, tied 37 and lost 13. The paired mean difference of −0.05 had a 95% interval of [−0.30, +0.22]. The news translation gains did not establish better overall instruction following.
 
-The [public demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot) shows selected saved comparisons and runs V6 in the browser. To switch live models, follow [section 7](#7-local-streamlit-demo).
+The [public demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot) shows selected saved comparisons and runs V6 in the browser. Use [UrduBot Lab](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot-Lab) for live side-by-side generation with all six adapters. The [Gradio source](../lab/app.py) pins the base, V6 and comparison adapter revisions. To switch live models offline, follow [section 7](#7-local-streamlit-demo).
 
 Private results archive SHA-256 `260d5146ef888d9047cdf3a1632d570581c322851a348ce91e95940ec9c27ae9`.

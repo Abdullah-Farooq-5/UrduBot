@@ -2,7 +2,13 @@
 
 **How much does Urdu pretraining help a small bilingual assistant?** We adapted [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B) with LoRA on T4 GPUs, then tested English retention, instruction following and translation in both directions.
 
-[Public demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot) · [Hugging Face model](https://huggingface.co/doooodaaaahhhh/UrduBot-V6) · [Technical report](report/UrduBot.pdf) · [LaTeX source](report/main.tex) · [Experiment guide](docs/experiments.md) · [Streamlit app](app.py) · [Final training run](08_v6.ipynb)
+[Live comparison](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot-Lab) · [Browser demo](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot) · [Hugging Face model](https://huggingface.co/doooodaaaahhhh/UrduBot-V6) · [Technical report](report/UrduBot.pdf) · [LaTeX source](report/main.tex) · [Experiment guide](docs/experiments.md) · [Streamlit app](app.py) · [Final training run](08_v6.ipynb)
+
+## Compare the six models
+
+Open [UrduBot Lab](https://huggingface.co/spaces/doooodaaaahhhh/UrduBot-Lab) to run a single model or compare any two on one prompt. Try the default Urdu geography question with V6 and V6 Direct, then try the same question in English. Both sides use greedy decoding and the same input. The Gradio app runs on shared ZeroGPU hardware. Queue times and usage limits apply.
+
+[Gradio source and local setup](lab/README.md) · [Five comparison adapters](https://huggingface.co/doooodaaaahhhh/UrduBot-Adapters) · [Final V6 adapter](https://huggingface.co/doooodaaaahhhh/UrduBot-V6)
 
 ## Try UrduBot V6
 
@@ -56,7 +62,7 @@ Select `cloud/streamlit_app.py` on the `main` branch and Python 3.13. Community 
 
 The [demo setup](docs/experiments.md#7-local-streamlit-demo) uses a separate environment from preprocessing. The first prompt downloads V6 from Hugging Face if the local archive is missing. Add verified results ZIPs in `runs/sft/` for model switching. It runs on CPU or CUDA and handles one prompt at a time. The local app shares one Qwen model and swaps the selected LoRA weights between requests.
 
-The repository excludes raw course data, reversible token IDs, model weights and recovery archives. Reproducing training requires the corresponding private inputs.
+The GitHub repository excludes raw course data, reversible token IDs, model weights and recovery archives. Reproducing training requires the corresponding private inputs.
 
 ## Report
 

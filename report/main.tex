@@ -1,8 +1,8 @@
 % !TeX program = xelatex
 % Overleaf: choose XeLaTeX in Settings. All figures are local vector PDFs.
 \documentclass[10pt,a4paper]{article}
-\usepackage[a4paper,left=20mm,right=20mm,top=22mm,bottom=22mm,headheight=14pt,headsep=12pt,footskip=25pt]{geometry}
-\usepackage{fontspec,graphicx,booktabs,amsmath,fancyhdr}
+\usepackage[a4paper,left=20mm,right=20mm,top=18mm,bottom=21mm,nohead,footskip=24pt]{geometry}
+\usepackage{fontspec,graphicx,booktabs,amsmath}
 \usepackage[hidelinks,unicode]{hyperref}
 \setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
 \setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,Scale=0.89]
@@ -10,13 +10,7 @@
 \newcommand{\ur}[1]{\mbox{\beginR\urdutext\fontsize{13}{16}\selectfont #1\endR}}
 \TeXXeTstate=1
 \hypersetup{pdftitle={UrduBot | Adapting Qwen2.5-0.5B for Urdu and English},pdfauthor={Abdullah Farooq and Huzaifa Ali Satti}}
-\pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\sffamily\small\bfseries URDUBOT\quad\mdseries Bilingual language modelling}
-\fancyhead[R]{\sffamily\small CS 417\quad / \quad Semester project}
-\fancyfoot[L]{\sffamily\small Farooq \& Satti\quad / \quad December 2026}
-\fancyfoot[R]{\sffamily\bfseries\thepage\quad / \quad 5}
-\renewcommand{\headrulewidth}{.55pt}
-\renewcommand{\footrulewidth}{.35pt}
+\pagestyle{plain}
 \setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
 \setlength{\emergencystretch}{1.2em}
 \renewcommand{\arraystretch}{1.14}
@@ -37,7 +31,7 @@
 \vspace{3pt}
 {\sffamily\small\authors\par}
 \ruleline
-\textbf{Abstract.} Can a half-billion-parameter assistant learn Urdu while retaining English? We trained low-rank adapters on an Urdu corpus with English replay, then taught the model to answer bilingual instructions. At a fixed budget, raising the Urdu share from 70\% to 80\% reduced Urdu perplexity by 0.8\% but increased English perplexity by 3.05\%. With identical instruction tuning, short continual pretraining raised a bilingual judge score by only 0.067 out of four. Our largest run reduced held-out Urdu perplexity from 16.59 to 5.11. After two supervised stages it achieved 25.40 chrF++ into Urdu and 35.26 into English on a news sample. The model still changed amounts, objects and relationships in everyday requests.
+\textbf{Abstract.} Can a half-billion-parameter assistant learn Urdu while retaining English? We trained low-rank adapters on an Urdu corpus with English replay, then taught the model to answer bilingual instructions. At a fixed budget, raising the Urdu share from 70\% to 80\% reduced Urdu perplexity by 0.8\% but increased English perplexity by 3.05\%. Full continual pretraining reduced held-out Urdu perplexity from 16.59 to 5.11. With the same two supervised stages, the pretrained adapter gained 1.28 chrF++ points into Urdu and 5.96 into English over direct fine-tuning on a 100-sentence news sample. The bilingual judge scored these systems 2.35 and 2.40 out of four respectively. The translation gains did not extend to a clear overall instruction-following advantage.
 \ruleline
 \twocol{
 \sub{1\quad Corpus and objective}
@@ -142,10 +136,11 @@ V3 CPT + SFT & 1.90 & 2.50 & 2.65 & 2.50 & 1.45 & 2.20 & 22.72 & 27.47\\
 \midrule
 V4 & 2.03 & \textbf{2.80} & \textbf{2.80} & \textbf{2.60} & 1.85 & \textbf{2.42} & 23.82 & 32.42\\
 V5 & 1.90 & 2.27 & 2.25 & 2.30 & 1.70 & 2.08 & 21.19 & 33.06\\
+V6 Direct & 2.03 & 2.77 & 2.70 & \textbf{2.60} & 1.90 & 2.40 & 24.12 & 29.30\\
 V6 & \textbf{2.17} & 2.53 & 2.55 & 2.35 & \textbf{2.15} & 2.35 & \textbf{25.40} & \textbf{35.26}\\
 \bottomrule
 \end{tabular*}}
-\captext{Table 3.}{The overall judge mean includes all three tasks. Language columns average 30 responses each. Task columns average 20 each. Only the two V3 rows isolate the addition of short CPT.}
+\captext{Table 3.}{The overall judge mean includes all three tasks. Language columns average 30 responses each. Task columns average 20 each. The V3 pair tests short CPT before refinement. V6 Direct and V6 test full CPT under the two-stage recipe (Section 6).}
 \vfill
 \twocol{
 \sub{A small, uncertain advantage}
@@ -189,13 +184,46 @@ Extra probes & Urdu to English & 12 & 40.99 & 40.51 & \textbf{46.78} & $+5.79$\\
 \vfill
 \textbf{Model choice.} V6 led on five of six translation comparisons against V4 and all six against V5. Its news gains over V4 had 95\% intervals of $[0.17,3.01]$ into Urdu and $[1.02,4.81]$ into English. The small everyday samples leave substantial uncertainty. A separate translation specialist, NLLB-600M, scored 50.38 and 58.74 on the same news directions. We retain V6 for a bilingual demo while acknowledging that gap.
 \newpage
-\tit{6}{What the scores miss}
-\textbf{Faithfulness depends on the details.} The following examples come from the saved V6 predictions. One preserves the request, another changes the currency while retaining the number, and a third reverses an age relationship. The model produced each response without a lookup table or external translator.
+\tit{6}{Does full CPT help after the same two SFT stages?}
+\textbf{Matched refinement.} We reused the V3 direct adapter after 2,722 supervised updates, with zero continual pretraining. We then applied the same 1,808-update refinement as V6. The data hashes, order of all 43,387 rows, optimizer reset, seed, global batch, validation splits and selection rule matched. Both paths used the same 292 evaluation prompts. The first supervised stage used one T4 for Direct and two for V6, so numerical differences are possible.
 \vfill
-\sub{A request translated correctly}
-\ur{کیا آپ کلاس کے بعد مجھے نوٹس بھیج سکتے ہیں؟}\par
-\textbf{V6}\quad Can you send me notes after class?\\
-The timing, requested action and object survive the translation.
+\graph[.88]{direct}{5}{The Direct run from notebook 09. The score is the mean of instruction and translation validation losses. It reached 1.51560 at update 1,750 and 1.51564 at update 1,808. The selection rule retained the earlier checkpoint. The new training and evaluation session took 35 minutes on two T4s.}
+\vfill
+\sub{Translation results against the no-CPT baseline}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Sample & Direction & Pairs & Direct & V6 & Gain & 95\% interval\\
+\midrule
+News & English to Urdu & 100 & 24.12 & \textbf{25.40} & $+1.28$ & $[0.07,2.51]$\\
+News & Urdu to English & 100 & 29.30 & \textbf{35.26} & $+5.96$ & $[4.14,7.88]$\\
+Everyday & English to Urdu & 10 & 28.35 & \textbf{33.09} & $+4.74$ & $[-3.39,11.28]$\\
+Everyday & Urdu to English & 10 & \textbf{47.72} & 45.58 & $-2.14$ & $[-11.58,5.44]$\\
+Extra probes & English to Urdu & 12 & 28.16 & \textbf{34.17} & $+6.01$ & $[0.64,12.34]$\\
+Extra probes & Urdu to English & 12 & 34.37 & \textbf{46.78} & $+12.41$ & $[4.42,22.57]$\\
+\bottomrule
+\end{tabular*}}
+\captext{Table 5.}{Gain is V6 minus Direct in corpus chrF++ points, computed before rounding. Intervals use 10,000 paired bootstrap draws with seed 41709. The small probe results are exploratory.}
+\vfill
+\twocol{
+\sub{Where pretraining helped}
+V6 led on five of six translation comparisons. The clearest improvement was translating Urdu news into English. Gains in the other news direction were smaller. In everyday Urdu-to-English translation Direct led by 2.14 points, but both everyday intervals included zero.
+
+On the 30 Urdu-target prompts V6 averaged 2.17 compared with 2.03 for Direct. The English-target pattern reversed, with 2.53 for V6 and 2.77 for Direct.
+}{
+\sub{Where the evidence is inconclusive}
+On the 60 common prompts the judge preferred V6 ten times and Direct thirteen times, with 37 ties. The mean difference was $-0.05$ on a four-point scale, with a paired interval of $[-0.30,0.22]$. On the 32 extra prompts V6 averaged 2.00 versus 1.69 for Direct.
+
+These runs support a translation benefit on the news sample. They do not establish a general instruction-following advantage from CPT.
+}
+\newpage
+\tit{7}{What the scores miss}
+\textbf{Faithfulness depends on the details.} These examples come from saved model outputs. The Kenya question shows why it helps to ask the same question in both languages. The refund example shows how a translation can preserve digits while changing the meaning.
+\vfill
+\sub{One fact, two languages}
+\ur{کینیا کس براعظم میں واقع ہے؟}\quad Which continent is Kenya in?\par
+\textbf{V6}\quad \ur{کینیا افریقہ براعظم میں واقع ہے۔}\qquad
+\textbf{Direct}\quad \ur{کینیا امریکہ کے براعظم میں واقع ہے۔}\par
+Both answered Africa in English. Only V6 preserved that answer in Urdu.
 \sub{A currency substitution}
 \ur{براہ کرم اضافی 80 روپے واپس کر دیں۔}\par
 \textbf{V6}\quad Please return an extra \$80.\\
@@ -213,11 +241,14 @@ On the common 60 prompts V6 beat V4 ten times, tied 37 times and lost 13 times. 
 \sub{Conclusions and limitations}
 A higher Urdu fraction slightly improved Urdu prediction at a relative English cost. English still improved over the base on the replay samples. This cannot establish retention across all English tasks. The V3 comparison found no decisive instruction-following advantage from CPT alone.
 
-We chose V6 for translation and retained V4 for comparison in Streamlit. We reused diagnostics during development and ran one training seed. The next evaluation should use newly authored prompts and independent bilingual reviewers, with separate checks for units, negation, factuality and named entities.
+We chose V6 for translation and retained Direct and V4 for comparison in Streamlit. We reused diagnostics during development and ran one training seed. The next evaluation should use newly authored prompts and independent bilingual reviewers, with separate checks for units, negation, factuality and named entities.
 }
 \vfill
 \sub{Reproducibility}
-The \href{https://github.com/Abdullah-Farooq-5/UrduBot}{\textbf{UrduBot repository}} contains the data builders, executed experiment notebooks and Streamlit application. Notebook 01 tests replay, 03 compares matched SFT runs, 06 trains full CPT and 08 reproduces the final supervised recipe. Private source text and weights are excluded. The application treats each prompt independently.
+Notebook 01 tests English replay, 03 compares the two V3 paths, 06 runs full CPT, and 08 and 09 compare the final supervised paths. The local Streamlit app supports model switching. The public demo uses V6. The model card includes inference code and the base revision.\par
+{\sffamily\small\textbf{GitHub}\quad \repo\\
+\textbf{Hugging Face}\quad \href{https://huggingface.co/doooodaaaahhhh/UrduBot-V6}{huggingface.co/doooodaaaahhhh/UrduBot-V6}\\
+\textbf{Live demo}\quad \href{https://huggingface.co/spaces/doooodaaaahhhh/UrduBot}{huggingface.co/spaces/doooodaaaahhhh/UrduBot}\par}
 \vfill
 \sub{References}
 {\fontsize{9.4}{11.5}\selectfont
